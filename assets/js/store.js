@@ -21,11 +21,12 @@ window.KANZ = (function () {
       if (!localStorage.getItem(K.user) && location.search.indexOf('guest') === -1) write(K.user, D.demoUser);
     },
     user() { return read(K.user, null); },
-    async signUp({ name, email, password }) {
+    async signUp({ name, email, password, role }) {
       if (!name || name.trim().length < 3) fail('اكتب اسمك بالكامل (٣ حروف على الأقل).');
       if (!/^\S+@\S+\.\S+$/.test(email || '')) fail('الإيميل مش مظبوط. اكتبه بالشكل ده: name@mail.com');
       if (!password || password.length < 6) fail('الباسورد لازم ٦ حروف أو أرقام على الأقل.');
-      const u = { id: 'demo-' + Date.now(), name: name.trim(), email: email.trim(), created: new Date().toISOString() };
+      try { localStorage.setItem('kanz:role', role === 'teacher' ? 'teacher' : 'student'); } catch (e) { }
+      const u = { id: 'demo-' + Date.now(), name: name.trim(), email: email.trim(), role: role === 'teacher' ? 'teacher' : 'student', created: new Date().toISOString() };
       write(K.user, u);
       return u;
     },
@@ -59,7 +60,7 @@ window.KANZ = (function () {
           id: 'demo-' + i, slug: c.slug, category_slug: c.cat, title: c.title, description: c.desc,
           instructor_name: c.instructor.name, instructor_bio: c.instructor.bio, price_egp: c.price, price: FREE ? 0 : c.price,
           rating: c.rating, students_count: c.students, duration_hours: c.hours, level: c.level,
-          published: true, created_at: new Date().toISOString(),
+          published: true, status: 'published', instructor_id: null, created_at: new Date().toISOString(),
           lessons: c.lessons.map((l, j) => ({ id: 'demo-' + i + '-' + j, position: j + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: j === 0 }))
         }));
         write('kanz:admin', rows);
@@ -102,6 +103,32 @@ window.KANZ = (function () {
     async adminCategories() {
       return D.categories.map(c => ({ slug: c.slug, name_ar: c.name, icon: c.icon, color: c.color,
         count: demo.adminRows().filter(x => x.category_slug === c.slug).length }));
+    },
+    /* ---------- المعلمون (وضع التجربة) ---------- */
+    profile() {
+      let role = 'student'; try { role = localStorage.getItem('kanz:role') || 'student'; } catch (e) { }
+      return { full_name: (demo.user() || {}).name || 'طالب كنوز', role: role };
+    },
+    teacherCourses() { return demo.adminRows().filter(x => !!x.instructor_id).map(c => ({ ...c, lessons_count: (c.lessons || []).length })); },
+    async teacherStats() {
+      const cs = demo.teacherCourses();
+      return { total: cs.length, published: cs.filter(x => x.status === 'published').length,
+        pending: cs.filter(x => x.status === 'pending').length,
+        students: cs.reduce((a, c) => a + (c.students_count || 0), 0) };
+    },
+    async submitCourse(slug) {
+      const rows = demo.adminRows(); const c = rows.find(x => x.slug === slug);
+      if (c) { c.status = 'pending'; c.published = false; write('kanz:admin', rows); }
+      return true;
+    },
+    async pendingCourses() {
+      return demo.adminRows().filter(x => x.status === 'pending')
+        .map(c => ({ ...c, lessons_count: (c.lessons || []).length, instructor_name: c.instructor_name || 'معلم' }));
+    },
+    async reviewCourse(slug, status, note) {
+      const rows = demo.adminRows(); const c = rows.find(x => x.slug === slug);
+      if (c) { c.status = status; c.review_note = note || null; c.published = status === 'published'; write('kanz:admin', rows); }
+      return true;
     }
   };
 
@@ -130,12 +157,15 @@ window.KANZ = (function () {
       const meta = data.user.user_metadata || {};
       return { id: data.user.id, email: data.user.email, name: meta.full_name || (data.user.email || '').split('@')[0] };
     },
-    async signUp({ name, email, password }) {
+    async signUp({ name, email, password, role }) {
       if (!name || name.trim().length < 3) fail('اكتب اسمك بالكامل (٣ حروف على الأقل).');
       const c = await loadSupabase();
-      const { data, error } = await c.auth.signUp({ email, password, options: { data: { full_name: name.trim() } } });
+      const r = role === 'teacher' ? 'teacher' : 'student';
+      const { data, error } = await c.auth.signUp({ email, password, options: { data: { full_name: name.trim(), role: r } } });
       if (error) fail(arError(error.message));
-      return { id: data.user.id, email, name: name.trim(), needsConfirm: !data.session };
+      /* البروفايل بيتعمل تلقائي في القاعدة، والسطر ده بيضمن النوع والاسم */
+      try { await c.from('profiles').upsert({ id: data.user.id, full_name: name.trim(), role: r }, { onConflict: 'id' }); } catch (e) { }
+      return { id: data.user.id, email, name: name.trim(), role: r, needsConfirm: !data.session };
     },
     async signIn({ email, password }) {
       const c = await loadSupabase();
@@ -302,6 +332,56 @@ window.KANZ = (function () {
       if (error) fail(arError(error.message, error.code));
       return (data || []).map((x, i) => ({ slug: x.slug, name_ar: x.name_ar, icon: x.icon, color: brandColor(i),
         count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
+    },
+    /* ---------- المعلمون ---------- */
+    async profile() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return null;
+      const { data } = await c.from('profiles').select('full_name, role').eq('id', u.id).maybeSingle();
+      return { full_name: (data && data.full_name) || u.name, role: (data && data.role) || 'student' };
+    },
+    async teacherCourses() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
+      const { data, error } = await c.from('courses').select('*, lessons(id)').eq('instructor_id', u.id).order('created_at', { ascending: false });
+      if (error) fail(arError(error.message, error.code));
+      return (data || []).map(x => ({ ...x, lessons_count: (x.lessons || []).length }));
+    },
+    async teacherStats() {
+      const cs = await live.teacherCourses();
+      let students = 0;
+      if (cs.length) {
+        const c = await loadSupabase();
+        const { count } = await c.from('enrollments').select('*', { count: 'exact', head: true }).in('course_slug', cs.map(x => x.slug));
+        students = count || 0;
+      }
+      return { total: cs.length, published: cs.filter(x => x.status === 'published').length,
+        pending: cs.filter(x => x.status === 'pending').length, students: students };
+    },
+    async submitCourse(slug) {
+      const c = await loadSupabase();
+      const { error } = await c.from('courses').update({ status: 'pending' }).eq('slug', slug);
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async pendingCourses() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('courses')
+        .select('slug, title, status, submitted_at, instructor_id, description, lessons(id)')
+        .eq('status', 'pending').order('submitted_at', { ascending: true });
+      if (error) fail(arError(error.message, error.code));
+      const ids = []; (data || []).forEach(x => { if (x.instructor_id && ids.indexOf(x.instructor_id) === -1) ids.push(x.instructor_id); });
+      const names = {};
+      if (ids.length) {
+        const { data: ps } = await c.from('profiles').select('id, full_name').in('id', ids);
+        (ps || []).forEach(p => { names[p.id] = p.full_name; });
+      }
+      return (data || []).map(x => ({ ...x, lessons_count: (x.lessons || []).length,
+        instructor_name: names[x.instructor_id] || 'معلم' }));
+    },
+    async reviewCourse(slug, status, note) {
+      const c = await loadSupabase();
+      const { error } = await c.from('courses').update({ status: status, review_note: note || null }).eq('slug', slug);
+      if (error) fail(arError(error.message, error.code));
+      return true;
     }
   };
 
@@ -356,6 +436,12 @@ window.KANZ = (function () {
     deleteLesson: (p) => api.deleteLesson(p),
     adminStudents: () => api.adminStudents(),
     adminCategories: () => api.adminCategories(),
+    profile: () => api.profile(),
+    teacherCourses: () => api.teacherCourses(),
+    teacherStats: () => api.teacherStats(),
+    submitCourse: (s) => api.submitCourse(s),
+    pendingCourses: () => api.pendingCourses(),
+    reviewCourse: (s, st, n) => api.reviewCourse(s, st, n),
 
     async allCourses() { return await api.courses(); },
     async latest(n) {
