@@ -140,6 +140,11 @@ window.KANZ = (function () {
       let role = 'student'; try { role = localStorage.getItem('kanz:role') || 'student'; } catch (e) { }
       return { full_name: (demo.user() || {}).name || 'طالب كنوز', role: role };
     },
+    async updateName(name) {
+      const u = demo.user(); if (!u) fail('سجّل دخول الأول.');
+      write(K.user, { ...u, name: String(name || '').trim() });
+      return true;
+    },
     /* ---------- الشهادات (وضع التجربة) ---------- */
     async certificate(slug) {
       const u = demo.user(); if (!u) return null;
@@ -363,6 +368,12 @@ window.KANZ = (function () {
       await c.from('enrollments').insert({ user_id: u.id, course_slug: slug });
     },
     /* ---------- لوحة التحكم (Supabase) ---------- */
+    async updateName(name) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const { error } = await c.from('profiles').upsert({ id: u.id, full_name: String(name || '').trim() }, { onConflict: 'id' });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
     /* ---------- الشهادات (Supabase) ---------- */
     async certificate(slug) {
       const c = await loadSupabase(); const u = await live.user(); if (!u) return null;
@@ -615,6 +626,7 @@ window.KANZ = (function () {
     done: (s) => api.done(s),
     complete: (s, i) => api.complete(s, i),
     isOwner: () => api.isOwner(),
+    updateName: (n) => api.updateName(n),
     certificate: (slug) => api.certificate(slug),
     issueCertificate: (slug) => api.issueCertificate(slug),
     verifyCertificate: (code) => api.verifyCertificate(code),

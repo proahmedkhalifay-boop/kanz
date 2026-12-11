@@ -370,7 +370,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v36</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v37</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -770,7 +770,8 @@
         '<div class="cover" style="background:linear-gradient(135deg,' + catBySlug(p.course.cat).color + ',#D6AC55)">' + ic(catBySlug(p.course.cat).icon) + '</div>' +
         '<div class="body"><h3>' + esc(p.course.title) + '</h3><div class="meta">' + p.done.length + ' من ' + p.total + ' درس</div>' +
         '<div class="prog" style="margin-top:6px"><div class="bar"><i style="width:' + p.percent + '%"></i></div></div></div></a>').join('') +
-      '<div class="menu"><button onclick="KANZUI.install()"><span class="ic">' + ic('download') + '</span>تثبيت كنوز على الموبايل<span class="arrow">' + ic('back') + '</span></button>' +
+      '<div class="menu"><button onclick="KANZUI.nameSheet()"><span class="ic">' + ic('pencil') + '</span>تعديل اسمي<span class="arrow">' + ic('back') + '</span></button>' +
+      '<button onclick="KANZUI.install()"><span class="ic">' + ic('download') + '</span>تثبيت كنوز على الموبايل<span class="arrow">' + ic('back') + '</span></button>' +
       '<a href="#/courses"><span class="ic">' + ic('books') + '</span>كل الكورسات<span class="arrow">' + ic('back') + '</span></a>' +
       '<button onclick="KANZUI.logout()"><span class="ic">' + ic('logout') + '</span>تسجيل الخروج<span class="arrow">' + ic('back') + '</span></button></div>' +
       '<div class="note">' + (state.mode === 'demo'
@@ -1177,6 +1178,27 @@
     async rejectRequest(id) {
       const note = prompt('سبب الرفض (هيوصل للمعلم):') || '';
       try { await KANZ.decideRequest(id, 'rejected', note.trim()); toast('اترفض'); render(); } catch (e) { toast(e.message); }
+    },
+    nameSheet() {
+      const cur = (state.user && state.user.name) || '';
+      const html = '<div class="modal" id="namemodal" onclick="if(event.target.id===\'namemodal\')KANZUI.closeModal()"><div class="card">' +
+        '<h3>اسمك على الشهادة</h3>' +
+        '<p>الاسم ده هو اللي بيظهر على شهاداتك. اكتبه زي ما تحب يطلع.</p>' +
+        '<div class="field"><label>الاسم</label><input id="f-newname" value="' + esc(cur) + '"></div>' +
+        '<button class="btn" onclick="KANZUI.saveName()">حفظ</button>' +
+        '<button class="btn close" onclick="KANZUI.closeModal()">إلغاء</button></div></div>';
+      document.body.insertAdjacentHTML('beforeend', html);
+    },
+    async saveName() {
+      const v = ((document.getElementById('f-newname') || {}).value || '').trim();
+      if (v.length < 2) return toast('اكتب اسمك كامل');
+      KANZUI.closeModal();
+      try {
+        await KANZ.updateName(v);
+        state.user = { ...(state.user || {}), name: v };
+        toast('الاسم اتغير');
+        render();
+      } catch (e) { toast(e.message || 'مقدرناش نحفظ الاسم'); }
     },
     suspendSheet(id, name) {
       const opts = [['٢٤ ساعة', '24'], ['٣ أيام', '72'], ['أسبوع', '168'], ['شهر', '720'], ['لحد ما ترجّعه بنفسك', 'forever']];
