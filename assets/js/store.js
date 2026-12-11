@@ -44,7 +44,11 @@ window.KANZ = (function () {
     isEnrolled(slug) { return read(K.enr, []).includes(slug); },
     enroll(slug) { const e = read(K.enr, []); if (!e.includes(slug)) { e.push(slug); write(K.enr, e); } },
     done(slug) { return read(K.prog, {})[slug] || []; },
-    complete(slug, idx) { const p = read(K.prog, {}); const a = p[slug] || []; if (!a.includes(idx)) { a.push(idx); p[slug] = a; write(K.prog, p); } }
+    complete(slug, idx) {
+      const p = read(K.prog, {}); const a = p[slug] || [];
+      if (!a.includes(idx)) { a.push(idx); p[slug] = a; write(K.prog, p); }
+      const e = read(K.enr, []); if (!e.includes(slug)) { e.push(slug); write(K.enr, e); }
+    }
   };
 
   /* ---------------- وضع Supabase ---------------- */
@@ -126,8 +130,13 @@ window.KANZ = (function () {
       return (data || []).map(x => x.lesson_position);
     },
     async complete(slug, idx) {
-      const c = await loadSupabase(); const u = await live.user(); if (!u) return;
-      await c.from('lesson_progress').upsert({ user_id: u.id, course_slug: slug, lesson_position: idx, completed_at: new Date().toISOString() }, { onConflict: 'user_id,course_slug,lesson_position' });
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const { error } = await c.from('lesson_progress')
+        .upsert({ user_id: u.id, course_slug: slug, lesson_position: idx, completed_at: new Date().toISOString() },
+          { onConflict: 'user_id,course_slug,lesson_position' });
+      if (error) fail(arError(error.message, error.code));
+      /* أول درس يخلصه في كورس = بيتسجل في كورساته، عشان يظهر في «كورساتي» و«كمّل اللي بدأته» */
+      await c.from('enrollments').upsert({ user_id: u.id, course_slug: slug }, { onConflict: 'user_id,course_slug' });
     }
   };
 
