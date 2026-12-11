@@ -451,7 +451,7 @@
     const passed = pct >= 60;
     return '<div class="quiz-result ' + (passed ? 'pass' : 'fail') + '">' +
       '<div class="score"><b>' + pct + '٪</b><span>' + right + ' من ' + qs.length + ' صح</span></div>' +
-      '<h2>' + (passed ? 'عدّيت! 🎉' : 'محاولة كويسة') + '</h2>' +
+      '<h2>' + (passed ? 'عدّيت!' : 'محاولة كويسة') + '</h2>' +
       '<p>' + (passed ? 'خد شهادتك دلوقتي، وفيها كود تقدر تبعته لأي حد يتأكد منه.' : 'راجع الدروس وجرب تاني، النجاح من ٦٠٪.') + '</p>' +
       (passed ? '<button class="btn" onclick="KANZUI.issueCert(\'' + slug + '\')">خد الشهادة</button><div style="height:10px"></div>' : '') +
       '<a class="btn ghost" href="#/course/' + slug + '">رجوع للكورس</a></div>';
