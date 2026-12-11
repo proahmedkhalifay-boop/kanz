@@ -417,7 +417,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v44</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v45</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -589,6 +589,9 @@
       (done ? '<span class="done-chip">' + ic('check') + '</span>' : '') + '</div>' +
       '<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&modestbranding=1" title="' + esc(l.t) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>' +
       '<div class="lesson-body"><h1>' + esc(l.t) + '</h1>' +
+      '<div class="credit">' + ic('globe') + ' <span>الفيديو من قناة <b>' + esc((c.instructor && c.instructor.name) || 'يوتيوب') + '</b>' +
+      (/CC BY/i.test((c.instructor && c.instructor.bio) || '') ? ' · ترخيص Creative Commons (CC BY)' : '') +
+      ' · <a href="https://www.youtube.com/watch?v=' + esc(l.yt) + '" target="_blank" rel="noopener">المصدر على يوتيوب</a></span></div>' +
       '<div class="meta">' + esc(c.title) + ' · ' + l.m + ' دقيقة</div>' +
       '<div class="lesson-tabs"><button class="ltab on" data-p="desc" onclick="KANZUI.lessonTab(this)">الوصف</button>' +
       '<button class="ltab" data-p="files" onclick="KANZUI.lessonTab(this)">المرفقات</button>' +
