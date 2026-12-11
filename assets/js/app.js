@@ -212,6 +212,7 @@
   const fileSize = (n) => {
     const b = Number(n || 0);
     if (!b) return 'ملف';
+    if (b < 1024) return b + ' بايت';
     if (b < 1024 * 1024) return Math.round(b / 1024) + ' كيلو';
     return (b / (1024 * 1024)).toFixed(1) + ' ميجا';
   };
@@ -416,7 +417,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v41</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v42</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
