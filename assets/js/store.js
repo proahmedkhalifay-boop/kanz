@@ -237,7 +237,7 @@ window.KANZ = (function () {
       const i = D.categories.findIndex(c => c.slug === slug); if (i > -1) D.categories.splice(i, 1);
       return true;
     },
-    async adminTeachers() { return [{ id: 't1', full_name: 'كريم فؤاد', created_at: new Date().toISOString(), courses: demo.adminRows().filter(x => x.instructor_id).length, pending: 1, published: 0 }]; },
+    async adminTeachers() { return [{ id: 't1', full_name: 'كريم فؤاد', email: 'karim@example.com', created_at: new Date().toISOString(), courses: demo.adminRows().filter(x => x.instructor_id).length, pending: 1, published: 0 }]; },
     async pendingCourses() {
       return demo.adminRows().filter(x => x.status === 'pending')
         .map(c => ({ ...c, lessons_count: (c.lessons || []).length, instructor_name: c.instructor_name || 'معلم' }));
@@ -625,12 +625,17 @@ window.KANZ = (function () {
       const { error } = await c.from('lessons').delete().eq('id', payload.id);
       if (error) fail(arError(error.message, error.code));
     },
-    async adminStudents() {
+    /* الإيميل مش في profiles — بييجي من دالة admin_users (بتقرا من auth.users للمالك بس).
+       لو الدالة لسه مش متعملة، الشاشة بتشتغل من غير إيميل بدل ما توقع. */
+    async adminUsers() {
       const c = await loadSupabase();
-      const { data, error } = await c.from('profiles').select('id, full_name, email, role, suspended_until, created_at').order('created_at', { ascending: false }).limit(200);
+      const rpc = await c.rpc('admin_users');
+      if (!rpc.error && Array.isArray(rpc.data)) return rpc.data;
+      const { data, error } = await c.from('profiles').select('id, full_name, role, suspended_until, created_at').order('created_at', { ascending: false }).limit(200);
       if (error) fail(arError(error.message, error.code));
       return data || [];
     },
+    async adminStudents() { return await live.adminUsers(); },
     async adminCategories() {
       const c = await loadSupabase();
       const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
@@ -690,8 +695,8 @@ window.KANZ = (function () {
     },
     async adminTeachers() {
       const c = await loadSupabase();
-      const { data: ps, error } = await c.from('profiles').select('id, full_name, email, role, suspended_until, created_at').eq('role', 'teacher').order('created_at', { ascending: false });
-      if (error) fail(arError(error.message, error.code));
+      const all = await live.adminUsers();
+      const ps = (all || []).filter(u => (u.role || 'student') === 'teacher');
       const { data: cs } = await c.from('courses').select('slug, title, status, instructor_id').not('instructor_id', 'is', null);
       return (ps || []).map(t => {
         const mine = (cs || []).filter(x => x.instructor_id === t.id);
