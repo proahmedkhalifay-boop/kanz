@@ -65,7 +65,7 @@ create policy "owner read progress" on public.lesson_progress
 -- 5) اربط حسابك كمالك
 --    >>> غيّر الإيميل اللي تحت لإيميل حسابك على كنوز <<<
 insert into public.staff_roles (user_id, role)
-select id, 'owner' from auth.users where lower(email) = lower('PUT_YOUR_EMAIL_HERE')
+select id, 'owner' from auth.users where lower(email) = lower('pro.ahmed.khalifa.y@gmail.com')
 on conflict (user_id) do update set role = 'owner';
 
 -- 6) تأكيد: المفروض يظهر إيميلك ودوره owner

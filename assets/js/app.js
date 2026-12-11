@@ -8,6 +8,8 @@
     user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.4 4-5 7.5-5s6.3 1.6 7.5 5"/>',
     bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2.5H4.5L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M4 4l16 16"/><path d="M9.9 5.9A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3.3 4.1"/><path d="M6.2 7.8A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5c1.2 0 2.3-.2 3.3-.6"/><path d="M10 10a3 3 0 0 0 4 4"/>',
     sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5 10.5 19"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 4 5.4 4 8.5s-1.4 6.1-4 8.5c-2.6-2.4-4-5.4-4-8.5s1.4-6.1 4-8.5Z"/>',
@@ -404,12 +406,48 @@
       '<form id="authform" onsubmit="return false">' +
       (signup ? '<div class="field"><label>الاسم</label><input id="f-name" placeholder="اسمك بالكامل" autocomplete="name"></div>' : '') +
       '<div class="field"><label>الإيميل</label><input id="f-email" type="email" placeholder="name@mail.com" autocomplete="email"></div>' +
-      '<div class="field"><label>الباسورد</label><input id="f-pass" type="password" placeholder="٦ حروف أو أرقام على الأقل" autocomplete="' + (signup ? 'new-password' : 'current-password') + '"></div>' +
+      '<div class="field"><label>الباسورد</label>' +
+        '<div class="pw"><input id="f-pass" type="password" placeholder="٦ حروف أو أرقام على الأقل" autocomplete="' + (signup ? 'new-password' : 'current-password') + '">' +
+        '<button type="button" class="pw-eye" aria-label="إظهار الباسورد" onclick="KANZUI.togglePw(\'f-pass\',this)">' + ic('eye') + '</button></div></div>' +
+      (signup ? '' : '<div class="forgot"><a href="#/forgot">نسيت كلمة السر؟</a></div>') +
       '<div id="auth-err"></div>' +
       '<button class="btn" onclick="KANZUI.auth(\'' + kind + '\')">' + (signup ? 'إنشاء الحساب' : 'دخول') + '</button>' +
       '</form>' +
       '<div class="switch">' + (signup ? 'عندك حساب؟ <a href="#/login">سجّل دخول</a>' : 'لسه معندكش حساب؟ <a href="#/signup">اعمل حساب جديد</a>') + '</div>' +
       (state.mode === 'demo' ? '<div class="note">إحنا لسه في وضع التجربة: الحساب هنا بيتحفظ على جهازك بس. أول ما نوصّل قاعدة البيانات هيتحفظ في السحابة ويفتح على أي موبايل.</div>' : '') +
+      '</div>';
+  }
+
+  function viewForgot() {
+    return '<div class="screen auth fade-in">' +
+      '<div class="logo-lg">' + logo() + '</div>' +
+      '<h1>نسيت كلمة السر؟</h1>' +
+      '<p class="sub">اكتب إيميلك وإحنا نبعتلك لينك تعمل بيه كلمة سر جديدة.</p>' +
+      '<form id="authform" onsubmit="return false">' +
+      '<div class="field"><label>الإيميل</label><input id="f-email" type="email" placeholder="name@mail.com" autocomplete="email"></div>' +
+      '<div id="auth-err"></div>' +
+      '<button class="btn" onclick="KANZUI.forgot()">ابعت اللينك</button>' +
+      '</form>' +
+      '<div class="switch"><a href="#/login">رجوع لتسجيل الدخول</a></div>' +
+      '</div>';
+  }
+
+  function viewReset() {
+    return '<div class="screen auth fade-in">' +
+      '<div class="logo-lg">' + logo() + '</div>' +
+      '<h1>كلمة سر جديدة</h1>' +
+      '<p class="sub">اكتب كلمة السر الجديدة مرتين، وبعدها هتدخل على حسابك على طول.</p>' +
+      '<form id="authform" onsubmit="return false">' +
+      '<div class="field"><label>كلمة السر الجديدة</label>' +
+        '<div class="pw"><input id="f-pass" type="password" placeholder="٦ حروف أو أرقام على الأقل" autocomplete="new-password">' +
+        '<button type="button" class="pw-eye" aria-label="إظهار الباسورد" onclick="KANZUI.togglePw(\'f-pass\',this)">' + ic('eye') + '</button></div></div>' +
+      '<div class="field"><label>تأكيد كلمة السر</label>' +
+        '<div class="pw"><input id="f-pass2" type="password" placeholder="اكتبها تاني" autocomplete="new-password">' +
+        '<button type="button" class="pw-eye" aria-label="إظهار الباسورد" onclick="KANZUI.togglePw(\'f-pass2\',this)">' + ic('eye') + '</button></div></div>' +
+      '<div id="auth-err"></div>' +
+      '<button class="btn" onclick="KANZUI.savePassword()">احفظ كلمة السر</button>' +
+      '</form>' +
+      '<div class="switch"><a href="#/login">رجوع لتسجيل الدخول</a></div>' +
       '</div>';
   }
 
@@ -462,6 +500,8 @@
       else if (page === 'search') html = await viewSearch(decodeURIComponent(parts[1] || ''));
       else if (page === 'login') html = authForm('login');
       else if (page === 'signup') html = authForm('signup');
+      else if (page === 'forgot') html = viewForgot();
+      else if (page === 'reset' || /(^|&)type=recovery/.test(hash)) html = viewReset();
       else if (page === 'account') html = await viewAccount();
       else if (page === 'welcome') html = await viewWelcome();
       else if (page === 'admin') {
@@ -495,6 +535,38 @@
   /* ---------------- actions ---------------- */
   const UI = {
     toast,
+    togglePw(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const show = el.type === 'password';
+      el.type = show ? 'text' : 'password';
+      btn.classList.toggle('on', show);
+      btn.innerHTML = ic(show ? 'eyeoff' : 'eye');
+      btn.setAttribute('aria-label', show ? 'إخفاء الباسورد' : 'إظهار الباسورد');
+    },
+    async forgot() {
+      const email = (document.getElementById('f-email') || {}).value || '';
+      const box = document.getElementById('auth-err');
+      try {
+        await KANZ.resetPassword(email);
+        box.innerHTML = '<div class="ok" style="background:#ECFDF5;border-right-color:#247C75;color:#0E6B4F;font-size:12px;padding:10px 12px;border-radius:12px;margin-bottom:12px">بعتنالك لينك على إيميلك. افتحه واكتب كلمة السر الجديدة. لو مش لاقيه، بص في الـ Spam.</div>';
+      } catch (e) {
+        box.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+      }
+    },
+    async savePassword() {
+      const p1 = (document.getElementById('f-pass') || {}).value || '';
+      const p2 = (document.getElementById('f-pass2') || {}).value || '';
+      const box = document.getElementById('auth-err');
+      if (p1 !== p2) { box.innerHTML = '<div class="err">كلمتين السر مش زي بعض.</div>'; return; }
+      try {
+        await KANZ.setPassword(p1);
+        toast('تم تغيير كلمة السر');
+        location.hash = '#/home';
+      } catch (e) {
+        box.innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+      }
+    },
     async auth(kind) {
       const name = (document.getElementById('f-name') || {}).value;
       const email = document.getElementById('f-email').value;

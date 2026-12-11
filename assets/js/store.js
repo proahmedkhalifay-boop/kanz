@@ -37,6 +37,8 @@ window.KANZ = (function () {
       return u;
     },
     signOut() { localStorage.removeItem(K.user); },
+    async resetPassword() { fail('إرسال لينك الاستعادة محتاج قاعدة البيانات متوصلة. جرّب تاني بعد ما نفعّل Supabase.'); },
+    async setPassword() { fail('تغيير الباسورد محتاج قاعدة البيانات متوصلة.'); },
     categories() { return D.categories.map(c => ({ ...c, count: D.courses.filter(x => x.cat === c.slug).length || c.count })); },
     courses(cat) { return D.courses.filter(c => !cat || c.cat === cat); },
     course(slug) { return D.courses.find(c => c.slug === slug) || null; },
@@ -142,6 +144,21 @@ window.KANZ = (function () {
       return await live.user();
     },
     async signOut() { const c = await loadSupabase(); await c.auth.signOut(); },
+    async resetPassword(email) {
+      const c = await loadSupabase();
+      if (!/^\S+@\S+\.\S+$/.test(email || '')) fail('الإيميل مش مظبوط. اكتبه بالشكل ده: name@mail.com');
+      const redirectTo = location.origin + location.pathname;
+      const { error } = await c.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+      if (error) fail(arError(error.message));
+      return true;
+    },
+    async setPassword(password) {
+      const c = await loadSupabase();
+      if (!password || password.length < 6) fail('الباسورد لازم ٦ حروف أو أرقام على الأقل.');
+      const { error } = await c.auth.updateUser({ password });
+      if (error) fail(arError(error.message));
+      return true;
+    },
     async categories() {
       const c = await loadSupabase();
       const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
@@ -319,6 +336,8 @@ window.KANZ = (function () {
     signUp: (d) => api.signUp(d),
     signIn: (d) => api.signIn(d),
     signOut: () => api.signOut(),
+    resetPassword: (e) => api.resetPassword(e),
+    setPassword: (p) => api.setPassword(p),
     categories: () => api.categories(),
     courses: (cat) => api.courses(cat),
     course: (slug) => api.course(slug),

@@ -405,3 +405,13 @@ body{background:var(--bg);color:var(--ink)}
 .cat-stats div{background:rgba(255,255,255,.06);border:1px solid rgba(214,172,85,.18);border-radius:16px;padding:10px 6px;text-align:center}
 .cat-stats b{display:block;color:#E7C57F;font-size:17px;font-weight:800}
 .cat-stats span{font-size:11px;color:#B9C4DE}
+
+/* ---------- حقل الباسورد: عين الإظهار + نسيت كلمة السر ---------- */
+.field .pw{position:relative;display:flex;align-items:center}
+.field .pw input{width:100%;padding-inline-end:46px}
+.pw-eye{position:absolute;inset-inline-end:8px;width:34px;height:34px;border:0;background:transparent;color:#8A93A6;display:grid;place-items:center;cursor:pointer;border-radius:10px}
+.pw-eye svg{width:20px;height:20px}
+.pw-eye.on{color:#101B32}
+.pw-eye:active{background:rgba(16,27,50,.06)}
+.forgot{text-align:end;margin:-4px 0 14px;font-size:12.5px}
+.forgot a{color:#247C75;font-weight:600;text-decoration:none}
