@@ -55,7 +55,7 @@ window.KANZ = (function () {
       if (!rows) {
         rows = D.courses.map((c, i) => ({
           id: 'demo-' + i, slug: c.slug, category_slug: c.cat, title: c.title, description: c.desc,
-          instructor_name: c.instructor.name, instructor_bio: c.instructor.bio, price_egp: c.price,
+          instructor_name: c.instructor.name, instructor_bio: c.instructor.bio, price_egp: c.price, price: FREE ? 0 : c.price,
           rating: c.rating, students_count: c.students, duration_hours: c.hours, level: c.level,
           published: true, created_at: new Date().toISOString(),
           lessons: c.lessons.map((l, j) => ({ id: 'demo-' + i + '-' + j, position: j + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: j === 0 }))
@@ -104,6 +104,7 @@ window.KANZ = (function () {
   };
 
   /* ألوان هوية كنوز: كحلي/ذهبي/أخضر مائي — تتطبق على أي بيانات جاية من القاعدة */
+  const FREE = !(window.KANZ_CONFIG && window.KANZ_CONFIG.ALL_COURSES_FREE === false);
   const BRAND_COLORS = ['#247C75', '#D6AC55'];
   const brandColor = (i) => BRAND_COLORS[i % BRAND_COLORS.length];
 
@@ -289,7 +290,7 @@ window.KANZ = (function () {
 
   const mapCourse = (x) => ({
     slug: x.slug, cat: x.category_slug || (x.categories && x.categories.slug),
-    title: x.title, desc: x.description, price: x.price_egp || 0,
+    title: x.title, desc: x.description, price: FREE ? 0 : (x.price_egp || 0),
     rating: x.rating || 0, students: x.students_count || 0, hours: x.duration_hours || 1, level: x.level || 'مبتدئ',
     instructor: { name: x.instructor_name, bio: x.instructor_bio, initial: (x.instructor_name || '؟').trim()[0], color: '#247C75' },
     lessons: []

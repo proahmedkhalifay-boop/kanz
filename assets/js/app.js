@@ -39,7 +39,7 @@
   const logo = () => '<div class="appicon"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg></div>';
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const money = (p) => (p > 0 ? p + ' ج.م' : 'مجاني');
+  const money = (p) => (p > 0 && !(window.KANZ_CONFIG && window.KANZ_CONFIG.ALL_COURSES_FREE) ? p + ' ج.م' : 'مجاني');
   const toast = (m) => {
     const t = document.getElementById('toast');
     t.textContent = m; t.classList.add('show');
@@ -348,7 +348,7 @@
           '<div class="txt"><b>' + esc(l.t) + '</b><span>' + (lk ? 'بعد الاشتراك' : l.m + ' دقيقة') + '</span></div>' + st + '</a>';
       }).join('') + '</div></div></div>' +
       '<div class="sticky-cta"><button class="btn" onclick="KANZUI.courseCta(\'' + slug + '\',' + p.nextIdx + ')">' +
-      (!enrolled && c.price > 0 ? 'اشترك في الكورس · ' + money(c.price) : 'كمّل الدرس') + ' ' + ic('play') + '</button></div>';
+      (!enrolled ? (c.price > 0 ? 'اشترك في الكورس · ' + money(c.price) : 'ابدأ الكورس مجانًا') : 'كمّل الدرس') + ' ' + ic('play') + '</button></div>';
   }
 
   async function viewLesson(slug, idx) {
@@ -360,7 +360,7 @@
     const enrolled = await KANZ.isEnrolled(slug);
     if (!unlocked(c, i, enrolled)) return '<div class="screen fade-in">' + topbar('<button class="icon-btn" onclick="history.back()">' + ic('back') + '</button>') +
       '<div class="empty" style="padding-top:60px">' + ic('lock') + '<p>الدرس ده بعد الاشتراك في الكورس.</p>' +
-      '<button class="btn" onclick="KANZUI.enroll(\'' + slug + '\')">اشترك · ' + money(c.price) + '</button></div></div>';
+      '<button class="btn" onclick="KANZUI.enroll(\'' + slug + '\')">' + (c.price > 0 ? 'اشترك · ' + money(c.price) : 'ابدأ مجانًا') + '</button></div></div>';
     const done = p.done.includes(i);
     const next = i + 1 < c.lessons.length ? i + 1 : null;
     return '<div class="fade-in">' +

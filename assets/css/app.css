@@ -384,3 +384,10 @@ body{background:var(--bg);color:var(--ink)}
 .hero-brand svg rect:not(:nth-child(3)){fill:#E7C57F}
 .hero-brand svg rect:nth-child(3){fill:#101B32}
 .sheet .rate svg,.course-card .foot .star{color:#C99C43}
+
+/* تظبيطات الهوية: مسافة العلامة + أيقونات التاب كحلي */
+.brand{gap:10px}
+.brand-name{margin-inline-end:2px}
+.tabbar a{color:#3A4763}
+.tabbar a.on{color:#101B32}
+.tabbar a.on svg{color:#B8913F}
