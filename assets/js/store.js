@@ -103,6 +103,10 @@ window.KANZ = (function () {
     }
   };
 
+  /* ألوان هوية كنوز: كحلي/ذهبي/أخضر مائي — تتطبق على أي بيانات جاية من القاعدة */
+  const BRAND_COLORS = ['#247C75', '#D6AC55'];
+  const brandColor = (i) => BRAND_COLORS[i % BRAND_COLORS.length];
+
   /* ---------------- وضع Supabase ---------------- */
   let sb = null;
   const loadSupabase = () => new Promise((res, rej) => {
@@ -141,7 +145,7 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
       if (error) fail(arError(error.message, error.code));
-      return (data || []).map(x => ({ slug: x.slug, name: x.name_ar, icon: x.icon, color: x.color,
+      return (data || []).map((x, i) => ({ slug: x.slug, name: x.name_ar, icon: x.icon, color: brandColor(i),
         count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
     },
     async courses(cat) {
@@ -278,7 +282,7 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
       if (error) fail(arError(error.message, error.code));
-      return (data || []).map(x => ({ slug: x.slug, name_ar: x.name_ar, icon: x.icon, color: x.color,
+      return (data || []).map((x, i) => ({ slug: x.slug, name_ar: x.name_ar, icon: x.icon, color: brandColor(i),
         count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
     }
   };
@@ -287,7 +291,7 @@ window.KANZ = (function () {
     slug: x.slug, cat: x.category_slug || (x.categories && x.categories.slug),
     title: x.title, desc: x.description, price: x.price_egp || 0,
     rating: x.rating || 0, students: x.students_count || 0, hours: x.duration_hours || 1, level: x.level || 'مبتدئ',
-    instructor: { name: x.instructor_name, bio: x.instructor_bio, initial: (x.instructor_name || '؟').trim()[0], color: '#8B5CF6' },
+    instructor: { name: x.instructor_name, bio: x.instructor_bio, initial: (x.instructor_name || '؟').trim()[0], color: '#247C75' },
     lessons: []
   });
 
