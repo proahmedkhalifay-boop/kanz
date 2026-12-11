@@ -242,7 +242,8 @@
         : '<label class="check"><input type="checkbox" id="f-pub"' + (c.published ? ' checked' : '') + '> منشور للطلبة</label>') +
       '</div>' +
       '<div class="form-actions"><button class="btn" onclick="KANZUI.saveCourse(' + (isNew ? 'true' : 'false') + ',\'' + (teacher ? 'teacher' : 'admin') + '\')">' + (isNew ? 'إنشاء الكورس' : 'حفظ التعديلات') + '</button></div>' +
-      (isNew ? '' : '<button class="btn ghost2" style="margin-bottom:20px" onclick="KANZUI.delCourse(\'' + esc(c.slug) + '\',\'' + (teacher ? 'teacher' : 'admin') + '\')">' + ic('trash') + ' حذف الكورس</button>') +
+      (isNew || teacher ? '' : '<button class="btn ghost2" style="margin-bottom:20px" onclick="KANZUI.delCourse(\'' + esc(c.slug) + '\',\'admin\')">' + ic('trash') + ' حذف الكورس</button>') +
+      (teacher && !isNew ? '<div class="note" style="margin-bottom:20px">محتاج تحذف الكورس؟ ابعت لإدارة كنوز وهي تشيله.</div>' : '') +
       '</div>';
   }
 
