@@ -395,6 +395,7 @@ window.KANZ = (function () {
 
   const arError = (m, code) => {
     if (code === 'PGRST205' || /could not find the table/i.test(m)) return 'قاعدة البيانات لسه مش متظبطة: الجداول مش موجودة. لازم ملف kanz-setup.sql يتشغّل مرة واحدة في Supabase (SQL Editor).';
+    if (/publish_owner_only/i.test(m)) return 'نشر الكورس من صلاحيات إدارة كنوز.';
     if (/row-level security/i.test(m)) return 'الحساب ده مش مسموح له يعمل التعديل ده.';
     if (code === '42501' || /permission denied for table/i.test(m)) return 'الجداول اتعملت بس لسه محتاجة تصريح الوصول. شغّل ملف kanz-grants.sql مرة واحدة في Supabase (SQL Editor).';
     if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول من اللينك اللي وصلك، وبعدها سجّل دخول.';

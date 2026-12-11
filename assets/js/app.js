@@ -991,7 +991,11 @@
         level: v('f-level') || 'مبتدئ', duration_hours: parseFloat(v('f-hours') || '1') || 1,
         description: v('f-desc')
       };
-      if (!teacher) payload.published = !!((document.getElementById('f-pub') || {}).checked);
+      if (!teacher) {
+        const pub = !!((document.getElementById('f-pub') || {}).checked);
+        payload.published = pub;
+        payload.status = pub ? 'published' : 'draft';
+      }
       try {
         if (isNew) {
           let slug = v('f-slug').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
