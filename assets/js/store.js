@@ -493,6 +493,14 @@ window.KANZ = (function () {
   });
 
   const arError = (m, code) => {
+    const msg = String(m || '');
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg)) return 'مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرب تاني.';
+    if (/jwt expired|invalid jwt|refresh token/i.test(msg)) return 'الجلسة انتهت. سجّل دخول تاني وهترجع لنفس المكان.';
+    if (/duplicate key|already exists/i.test(msg) && /slug|key/i.test(msg)) return 'الاسم أو الرابط ده مستخدم قبل كده. جرّب رابط تاني.';
+    if (/invalid input syntax|invalid uuid/i.test(msg)) return 'في بيانات مكتوبة بشكل غلط في الفورم. راجعها وجرب تاني.';
+    if (/violates not-null/i.test(msg)) return 'في خانة مطلوبة فاضية. كمّلها وجرب تاني.';
+    if (/violates foreign key/i.test(msg)) return 'الحاجة دي مربوطة بحاجة تانية، مش هينفع تتم العملية كده.';
+    if (/timeout|timed out/i.test(msg)) return 'السيرفر اتأخر في الرد. جرّب تاني بعد لحظة.';
     if (code === 'PGRST205' || /could not find the table/i.test(m)) return 'قاعدة البيانات لسه مش متظبطة: الجداول مش موجودة. لازم ملف kanz-setup.sql يتشغّل مرة واحدة في Supabase (SQL Editor).';
     if (/publish_owner_only/i.test(m)) return 'نشر الكورس من صلاحيات إدارة كنوز.';
     if (/row-level security/i.test(m)) return 'الحساب ده مش مسموح له يعمل التعديل ده.';
@@ -502,7 +510,7 @@ window.KANZ = (function () {
     if (/invalid login/i.test(m)) return 'الإيميل أو الباسورد غلط.';
     if (/already registered/i.test(m)) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
     if (/password/i.test(m)) return 'الباسورد لازم ٦ حروف أو أرقام على الأقل.';
-    return 'حصلت مشكلة: ' + m;
+    return 'حصلت مشكلة: ' + msg;
   };
 
   const api = LIVE ? live : demo;
