@@ -849,12 +849,20 @@ window.KANZ = (function () {
       return first ? await this.progressOf(first) : null;
     },
     async search(q) {
-      const s = (q || '').trim();
-      if (!s) return { courses: [], lessons: [] };
-      const cs = await api.courses();
-      const courses = cs.filter(c => (c.title + ' ' + (c.desc || '')).includes(s));
+      const raw = (q || '').trim();
+      if (!raw) return { courses: [], lessons: [] };
+      /* توحيد الحروف: أ إ آ → ا، ى → ي، ة → ه، وتشيل التشكيل — عشان البحث يلاقي مهما كتب */
+      const norm = (t) => String(t || '')
+        .replace(/[\u064B-\u0652\u0670]/g, '')
+        .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+        .toLowerCase();
+      const s = norm(raw);
+      const [cs, cats] = await Promise.all([api.courses(), api.categories()]);
+      const catName = {}; (cats || []).forEach(c => { catName[c.slug] = c.name; });
+      const hit = (t) => norm(t).indexOf(s) > -1;
+      const courses = cs.filter(c => hit(c.title) || hit(c.desc) || hit(catName[c.cat]) || hit(c.instructor && c.instructor.name));
       const lessons = [];
-      cs.forEach(c => c.lessons.forEach((l, i) => { if (l.t.includes(s)) lessons.push({ course: c, lesson: l, idx: i }); }));
+      cs.forEach(c => c.lessons.forEach((l, i) => { if (hit(l.t)) lessons.push({ course: c, lesson: l, idx: i }); }));
       return { courses, lessons: lessons.slice(0, 12) };
     }
   };
