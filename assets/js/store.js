@@ -48,6 +48,58 @@ window.KANZ = (function () {
       const p = read(K.prog, {}); const a = p[slug] || [];
       if (!a.includes(idx)) { a.push(idx); p[slug] = a; write(K.prog, p); }
       const e = read(K.enr, []); if (!e.includes(slug)) { e.push(slug); write(K.enr, e); }
+    },
+    /* ---------- لوحة التحكم (وضع التجربة) ---------- */
+    adminRows() {
+      let rows = read('kanz:admin', null);
+      if (!rows) {
+        rows = D.courses.map((c, i) => ({
+          id: 'demo-' + i, slug: c.slug, category_slug: c.cat, title: c.title, description: c.desc,
+          instructor_name: c.instructor.name, instructor_bio: c.instructor.bio, price_egp: c.price,
+          rating: c.rating, students_count: c.students, duration_hours: c.hours, level: c.level,
+          published: true, created_at: new Date().toISOString(),
+          lessons: c.lessons.map((l, j) => ({ id: 'demo-' + i + '-' + j, position: j + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: j === 0 }))
+        }));
+        write('kanz:admin', rows);
+      }
+      return rows;
+    },
+    isOwner() { return location.search.indexOf('owner') > -1; },
+    async adminStats() {
+      const rows = demo.adminRows();
+      return { courses: rows.length, lessons: rows.reduce((a, c) => a + c.lessons.length, 0),
+        students: 2468, cats: D.categories.length,
+        today: { students: 36, done: 412, enrolls: 58 } };
+    },
+    async adminCourses() { return demo.adminRows().map(c => ({ ...c, lessons_count: c.lessons.length })); },
+    async adminCourse(slug) { const c = demo.adminRows().find(x => x.slug === slug); return c ? JSON.parse(JSON.stringify(c)) : null; },
+    async saveCourse(payload, isNew) {
+      const rows = demo.adminRows();
+      if (isNew) { rows.unshift({ ...payload, created_at: new Date().toISOString(), lessons: [], rating: 0, students_count: 0, id: 'demo-' + Date.now() }); }
+      else { const i = rows.findIndex(x => x.slug === payload.slug); if (i > -1) rows[i] = { ...rows[i], ...payload }; }
+      write('kanz:admin', rows); return true;
+    },
+    async deleteCourse(slug) { write('kanz:admin', demo.adminRows().filter(x => x.slug !== slug)); },
+    async saveLesson(payload, isNew) {
+      const rows = demo.adminRows(); const c = rows.find(x => x.slug === payload.course_slug);
+      if (!c) fail('الكورس مش موجود.');
+      if (isNew) { c.lessons.push({ ...payload, id: 'demo-l' + Date.now(), position: c.lessons.length + 1 }); }
+      else { const i = c.lessons.findIndex(x => x.id === payload.id); if (i > -1) c.lessons[i] = { ...c.lessons[i], ...payload }; }
+      write('kanz:admin', rows); return true;
+    },
+    async deleteLesson(payload) {
+      const rows = demo.adminRows(); const c = rows.find(x => x.slug === payload.course_slug);
+      if (c) { c.lessons = c.lessons.filter(x => x.id !== payload.id).map((x, i) => ({ ...x, position: i + 1 })); write('kanz:admin', rows); }
+    },
+    async adminStudents() {
+      const now = Date.now();
+      return [{ id: 's1', full_name: 'منة محمود', created_at: new Date(now - 3e6).toISOString() },
+        { id: 's2', full_name: 'يوسف عادل', created_at: new Date(now - 9e6).toISOString() },
+        { id: 's3', full_name: 'سلمى حسن', created_at: new Date(now - 26e6).toISOString() }];
+    },
+    async adminCategories() {
+      return D.categories.map(c => ({ slug: c.slug, name_ar: c.name, icon: c.icon, color: c.color,
+        count: demo.adminRows().filter(x => x.category_slug === c.slug).length }));
     }
   };
 
@@ -138,6 +190,96 @@ window.KANZ = (function () {
       /* أول درس يخلصه في كورس = بيتسجل في كورساته، عشان يظهر في «كورساتي» و«كمّل اللي بدأته».
          insert مش upsert: الطالب معندوش صلاحية update على جدول الاشتراكات، والتكرار بيترفض بهدوء. */
       await c.from('enrollments').insert({ user_id: u.id, course_slug: slug });
+    },
+    /* ---------- لوحة التحكم (Supabase) ---------- */
+    async isOwner() {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('is_owner');
+      if (error) return false;
+      return data === true;
+    },
+    async adminStats() {
+      const c = await loadSupabase();
+      const cnt = async (t, fn) => {
+        let q = c.from(t).select('*', { count: 'exact', head: true });
+        if (fn) q = fn(q);
+        const { count } = await q;
+        return count || 0;
+      };
+      const d = new Date(); d.setHours(0, 0, 0, 0); const iso = d.toISOString();
+      const r = await Promise.all([
+        cnt('courses'), cnt('lessons'), cnt('profiles'), cnt('categories'),
+        cnt('profiles', q => q.gte('created_at', iso)),
+        cnt('lesson_progress', q => q.gte('completed_at', iso)),
+        cnt('enrollments', q => q.gte('created_at', iso))
+      ]);
+      return { courses: r[0], lessons: r[1], students: r[2], cats: r[3],
+        today: { students: r[4], done: r[5], enrolls: r[6] } };
+    },
+    async adminCourses() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('courses').select('*, lessons(id)').order('created_at', { ascending: false });
+      if (error) fail(arError(error.message, error.code));
+      return (data || []).map(x => ({ ...x, lessons_count: (x.lessons || []).length }));
+    },
+    async adminCourse(slug) {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('courses').select('*, lessons(*)').eq('slug', slug).single();
+      if (error || !data) return null;
+      data.lessons = (data.lessons || []).sort((a, b) => a.position - b.position);
+      return data;
+    },
+    async saveCourse(payload, isNew) {
+      const c = await loadSupabase();
+      if (isNew) {
+        const { error } = await c.from('courses').insert(payload);
+        if (error) fail(arError(error.message, error.code));
+        return true;
+      }
+      const { slug, ...row } = payload;
+      const { error } = await c.from('courses').update(row).eq('slug', slug);
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async deleteCourse(slug) {
+      const c = await loadSupabase();
+      const { error } = await c.from('courses').delete().eq('slug', slug);
+      if (error) fail(arError(error.message, error.code));
+    },
+    async saveLesson(payload, isNew) {
+      const c = await loadSupabase();
+      if (isNew) {
+        const { course_slug, position, ...row } = payload;
+        const { data: course } = await c.from('courses').select('id').eq('slug', course_slug).single();
+        if (!course) fail('الكورس مش موجود.');
+        const { data: last } = await c.from('lessons').select('position').eq('course_id', course.id).order('position', { ascending: false }).limit(1);
+        const pos = (last && last[0] ? last[0].position : 0) + 1;
+        const { error } = await c.from('lessons').insert({ ...row, course_id: course.id, position: pos });
+        if (error) fail(arError(error.message, error.code));
+        return true;
+      }
+      const { id, ...row } = payload;
+      const { error } = await c.from('lessons').update(row).eq('id', id);
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async deleteLesson(payload) {
+      const c = await loadSupabase();
+      const { error } = await c.from('lessons').delete().eq('id', payload.id);
+      if (error) fail(arError(error.message, error.code));
+    },
+    async adminStudents() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('profiles').select('id, full_name, created_at').order('created_at', { ascending: false }).limit(100);
+      if (error) fail(arError(error.message, error.code));
+      return data || [];
+    },
+    async adminCategories() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
+      if (error) fail(arError(error.message, error.code));
+      return (data || []).map(x => ({ slug: x.slug, name_ar: x.name_ar, icon: x.icon, color: x.color,
+        count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
     }
   };
 
@@ -151,6 +293,7 @@ window.KANZ = (function () {
 
   const arError = (m, code) => {
     if (code === 'PGRST205' || /could not find the table/i.test(m)) return 'قاعدة البيانات لسه مش متظبطة: الجداول مش موجودة. لازم ملف kanz-setup.sql يتشغّل مرة واحدة في Supabase (SQL Editor).';
+    if (/row-level security/i.test(m)) return 'الحساب ده مش مسموح له يعمل التعديل ده.';
     if (code === '42501' || /permission denied for table/i.test(m)) return 'الجداول اتعملت بس لسه محتاجة تصريح الوصول. شغّل ملف kanz-grants.sql مرة واحدة في Supabase (SQL Editor).';
     if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول من اللينك اللي وصلك، وبعدها سجّل دخول.';
     if (/rate limit|too many requests/i.test(m)) return 'محاولات كتير في وقت قصير. استنى شوية وجرب تاني.';
@@ -179,6 +322,16 @@ window.KANZ = (function () {
     enroll: (s) => api.enroll(s),
     done: (s) => api.done(s),
     complete: (s, i) => api.complete(s, i),
+    isOwner: () => api.isOwner(),
+    adminStats: () => api.adminStats(),
+    adminCourses: () => api.adminCourses(),
+    adminCourse: (slug) => api.adminCourse(slug),
+    saveCourse: (p, isNew) => api.saveCourse(p, isNew),
+    deleteCourse: (slug) => api.deleteCourse(slug),
+    saveLesson: (p, isNew) => api.saveLesson(p, isNew),
+    deleteLesson: (p) => api.deleteLesson(p),
+    adminStudents: () => api.adminStudents(),
+    adminCategories: () => api.adminCategories(),
 
     async allCourses() { return await api.courses(); },
     async latest(n) {
