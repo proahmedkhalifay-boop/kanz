@@ -294,11 +294,11 @@
   const courseCard = (c) => {
     const cat = catBySlug(c.cat);
     return '<a class="course-card" href="#/course/' + c.slug + '">' +
-      '<div class="cover" style="background:linear-gradient(135deg,' + cat.color + ',#D6AC55)">' + ic(cat.icon) + '</div>' +
+      '<div class="cover">' + ic(cat.icon) + '</div>' +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor.name) + ' · ' + c.lessons.length + ' درس · ' + c.hours + ' ساعات</div>' +
-      '<div class="foot"><span class="star">★</span><span>' + c.rating + '</span><span>·</span><span>' + c.students + ' طالب</span></div></div>' +
-      '<span class="pill ' + (c.price ? 'paid' : 'free') + '">' + money(c.price) + '</span></a>';
+      '<div class="foot"><span class="pill rate-pill">★ ' + c.rating + '</span>' +
+      '<span class="pill ' + (c.price ? 'paid' : 'free') + '">' + money(c.price) + '</span></div></div></a>';
   };
 
   async function viewCategory(slug) {
@@ -307,8 +307,11 @@
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="history.length>1?history.back():location.hash=\'#/home\'">' + ic('back') + '</button>' +
         '<div class="brand-txt"><div class="brand-name">' + esc(cat.name) + '</div><div class="brand-sub">' + list.length + ' كورس متاح</div></div></div>') +
-      '<div class="continue" style="margin-top:6px"><div class="lbl">المجال</div><h3 style="margin-bottom:4px">' + esc(cat.name) + '</h3>' +
-      '<div style="font-size:12px;color:#B9C4DE;position:relative">كل الكورسات المفتوحة في المجال ده، وبتزيد كل شهر.</div></div>' +
+      '<div class="cat-hero"><div class="lbl">المجال</div><h3>' + esc(cat.name) + '</h3>' +
+      '<div class="sub">كل الكورسات المفتوحة في المجال ده، وبتزيد كل شهر.</div>' +
+      '<div class="cat-stats"><div><b>' + list.length + '</b><span>كورس</span></div>' +
+      '<div><b>' + list.reduce((n, c) => n + c.lessons.length, 0) + '</b><span>درس</span></div>' +
+      '<div><b>' + list.reduce((n, c) => n + (c.students || 0), 0) + '</b><span>طالب</span></div></div></div>' +
       '<div class="sec"><h2>الكورسات</h2><span class="link">' + list.length + ' كورس</span></div>' +
       (list.length ? list.map(courseCard).join('') : '<div class="empty">مفيش كورسات في المجال ده لسه.</div>') +
       '</div>' + tabbar('#/courses');
