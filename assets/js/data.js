@@ -1,13 +1,13 @@
 /* كنوز — بيانات التجربة (seed). تُستبدل ببيانات Supabase لما تتوصل. */
 window.KANZ_DATA = (function () {
   const categories = [
-    { slug: 'programming', name: 'برمجة',        icon: 'code',      color: '#2563EB', count: 24 },
-    { slug: 'languages',   name: 'لغات',         icon: 'globe',     color: '#8B5CF6', count: 18 },
-    { slug: 'design',      name: 'تصميم',        icon: 'pencil',    color: '#8B5CF6', count: 12 },
-    { slug: 'marketing',   name: 'تسويق',        icon: 'megaphone', color: '#10B981', count: 9  },
-    { slug: 'accounting',  name: 'محاسبة',       icon: 'calc',      color: '#2563EB', count: 7  },
-    { slug: 'selfdev',     name: 'تنمية بشرية',  icon: 'person',    color: '#8B5CF6', count: 11 },
-    { slug: 'crafts',      name: 'حرف ومهن',     icon: 'brush',     color: '#10B981', count: 6  }
+    { slug: 'programming', name: 'برمجة',        icon: 'code',      color: '#247C75', count: 24 },
+    { slug: 'languages',   name: 'لغات',         icon: 'globe',     color: '#D6AC55', count: 18 },
+    { slug: 'design',      name: 'تصميم',        icon: 'pencil',    color: '#D6AC55', count: 12 },
+    { slug: 'marketing',   name: 'تسويق',        icon: 'megaphone', color: '#247C75', count: 9  },
+    { slug: 'accounting',  name: 'محاسبة',       icon: 'calc',      color: '#247C75', count: 7  },
+    { slug: 'selfdev',     name: 'تنمية بشرية',  icon: 'person',    color: '#D6AC55', count: 11 },
+    { slug: 'crafts',      name: 'حرف ومهن',     icon: 'brush',     color: '#247C75', count: 6  }
   ];
 
   const L = (t, yt, m) => ({ t, yt, m });
@@ -16,7 +16,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'python-from-zero', cat: 'programming',
       title: 'أساسيات البرمجة — بايثون من الصفر',
-      instructor: { name: 'م. كريم فؤاد', bio: 'مدرب برمجة · 128 طالب', initial: 'ك', color: '#8B5CF6' },
+      instructor: { name: 'م. كريم فؤاد', bio: 'مدرب برمجة · 128 طالب', initial: 'ك', color: '#D6AC55' },
       rating: 4.8, students: 128, hours: 4, price: 0, level: 'مبتدئ',
       desc: 'تبدأ من الصفر خالص: تعرف إيه هي البرمجة، وتكتب أول سطر كود، وتوصل لبناء برنامج صغير كامل بنفسك.',
       lessons: [
@@ -37,7 +37,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'web-frontend', cat: 'programming',
       title: 'تطوير الويب — HTML و CSS من الأول',
-      instructor: { name: 'أ. منى سيد', bio: 'مدربة تطوير ويب · 210 طالب', initial: 'م', color: '#2563EB' },
+      instructor: { name: 'أ. منى سيد', bio: 'مدربة تطوير ويب · 210 طالب', initial: 'م', color: '#247C75' },
       rating: 4.7, students: 210, hours: 3, price: 150, level: 'مبتدئ',
       desc: 'تبني أول صفحة ويب بإيدك: هيكل HTML، تنسيق CSS، وتصميم يشتغل على الموبايل.',
       lessons: [
@@ -52,7 +52,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'js-first-steps', cat: 'programming',
       title: 'جافاسكريبت — أول خطوة',
-      instructor: { name: 'م. كريم فؤاد', bio: 'مدرب برمجة · 128 طالب', initial: 'ك', color: '#8B5CF6' },
+      instructor: { name: 'م. كريم فؤاد', bio: 'مدرب برمجة · 128 طالب', initial: 'ك', color: '#D6AC55' },
       rating: 4.6, students: 94, hours: 2, price: 120, level: 'مبتدئ',
       desc: 'تخلي صفحتك تتحرك وتتفاعل مع المستخدم: متغيرات، شروط، دوال، وأحداث.',
       lessons: [
@@ -65,7 +65,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'english-basics', cat: 'languages',
       title: 'الإنجليزية من الصفر — المستوى الأول',
-      instructor: { name: 'أ. سارة علي', bio: 'مدربة لغات · 340 طالب', initial: 'س', color: '#8B5CF6' },
+      instructor: { name: 'أ. سارة علي', bio: 'مدربة لغات · 340 طالب', initial: 'س', color: '#D6AC55' },
       rating: 4.9, students: 340, hours: 2, price: 100, level: 'مبتدئ',
       desc: 'أساسيات النطق والكلمات والجمل اللي تحتاجها كل يوم، بشرح عربي بسيط.',
       lessons: [
@@ -78,7 +78,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'english-conversation', cat: 'languages',
       title: 'محادثة إنجليزي — تتكلم بثقة',
-      instructor: { name: 'أ. سارة علي', bio: 'مدربة لغات · 340 طالب', initial: 'س', color: '#8B5CF6' },
+      instructor: { name: 'أ. سارة علي', bio: 'مدربة لغات · 340 طالب', initial: 'س', color: '#D6AC55' },
       rating: 4.7, students: 156, hours: 1.5, price: 0, level: 'متوسط',
       desc: 'تدريبات محادثة قصيرة تخليك تتكلم من غير خوف، مع تصحيح للأخطاء الشائعة.',
       lessons: [
@@ -90,7 +90,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'graphic-design-start', cat: 'design',
       title: 'مبادئ التصميم الجرافيكي',
-      instructor: { name: 'أ. متى حسن', bio: 'مدرب تصميم · 176 طالب', initial: 'م', color: '#8B5CF6' },
+      instructor: { name: 'أ. متى حسن', bio: 'مدرب تصميم · 176 طالب', initial: 'م', color: '#D6AC55' },
       rating: 4.8, students: 176, hours: 2, price: 0, level: 'مبتدئ',
       desc: 'تعرف أدوات المصمم، الألوان، والخطوط، وتعمل أول تصميم ليك على كانفا.',
       lessons: [
@@ -103,7 +103,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'social-design', cat: 'design',
       title: 'تصميم بوستات السوشيال ميديا',
-      instructor: { name: 'أ. متى حسن', bio: 'مدرب تصميم · 176 طالب', initial: 'م', color: '#8B5CF6' },
+      instructor: { name: 'أ. متى حسن', bio: 'مدرب تصميم · 176 طالب', initial: 'م', color: '#D6AC55' },
       rating: 4.5, students: 88, hours: 1.5, price: 130, level: 'مبتدئ',
       desc: 'بوستات وكوفرات وشعارات بسيطة تشتغل عليها على الموبايل في دقايق.',
       lessons: [
@@ -115,7 +115,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'digital-marketing', cat: 'marketing',
       title: 'التسويق الرقمي من الصفر',
-      instructor: { name: 'أ. يوسف عبد الرحمن', bio: 'مدرب تسويق · 265 طالب', initial: 'ي', color: '#10B981' },
+      instructor: { name: 'أ. يوسف عبد الرحمن', bio: 'مدرب تسويق · 265 طالب', initial: 'ي', color: '#247C75' },
       rating: 4.7, students: 265, hours: 2.5, price: 200, level: 'مبتدئ',
       desc: 'من أول فكرة لحد حملة إعلانية شغالة: الجمهور، المحتوى، والإعلانات المدفوعة.',
       lessons: [
@@ -129,7 +129,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'content-marketing', cat: 'marketing',
       title: 'التسويق بالمحتوى',
-      instructor: { name: 'أ. يوسف عبد الرحمن', bio: 'مدرب تسويق · 265 طالب', initial: 'ي', color: '#10B981' },
+      instructor: { name: 'أ. يوسف عبد الرحمن', bio: 'مدرب تسويق · 265 طالب', initial: 'ي', color: '#247C75' },
       rating: 4.4, students: 71, hours: 1, price: 0, level: 'مبتدئ',
       desc: 'تكتب محتوى الناس تحبه وتتابعه، وتخطط لبوستات شهر كامل في ساعة.',
       lessons: [
@@ -140,7 +140,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'accounting-basics', cat: 'accounting',
       title: 'المحاسبة المالية للمبتدئين',
-      instructor: { name: 'أ. هدى سيد', bio: 'مدربة محاسبة · 140 طالب', initial: 'ه', color: '#2563EB' },
+      instructor: { name: 'أ. هدى سيد', bio: 'مدربة محاسبة · 140 طالب', initial: 'ه', color: '#247C75' },
       rating: 4.8, students: 140, hours: 3, price: 180, level: 'مبتدئ',
       desc: 'من الصفر: القيود، الحسابات، والميزان، بأمثلة من شغل حقيقي.',
       lessons: [
@@ -153,7 +153,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'excel-accounting', cat: 'accounting',
       title: 'الإكسل للمحاسب',
-      instructor: { name: 'أ. هدى سيد', bio: 'مدربة محاسبة · 140 طالب', initial: 'ه', color: '#2563EB' },
+      instructor: { name: 'أ. هدى سيد', bio: 'مدربة محاسبة · 140 طالب', initial: 'ه', color: '#247C75' },
       rating: 4.6, students: 96, hours: 1.5, price: 0, level: 'مبتدئ',
       desc: 'معادلات وجداول تخلي شغلك المحاسبي أسرع وأقل أخطاء.',
       lessons: [
@@ -165,7 +165,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'self-confidence', cat: 'selfdev',
       title: 'الثقة بالنفس و تقدير الذات',
-      instructor: { name: 'د. محمد الخالدي', bio: 'مدرب تنمية بشرية · 410 طالب', initial: 'م', color: '#8B5CF6' },
+      instructor: { name: 'د. محمد الخالدي', bio: 'مدرب تنمية بشرية · 410 طالب', initial: 'م', color: '#D6AC55' },
       rating: 4.9, students: 410, hours: 1.5, price: 0, level: 'عام',
       desc: 'تفهم سبب اهتزاز ثقتك، وتطلع بخطوات عملية ترفع تقديرك لنفسك.',
       lessons: [
@@ -177,7 +177,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'time-management', cat: 'selfdev',
       title: 'إدارة الوقت وتنظيم يومك',
-      instructor: { name: 'د. محمد الخالدي', bio: 'مدرب تنمية بشرية · 410 طالب', initial: 'م', color: '#8B5CF6' },
+      instructor: { name: 'د. محمد الخالدي', bio: 'مدرب تنمية بشرية · 410 طالب', initial: 'م', color: '#D6AC55' },
       rating: 4.5, students: 132, hours: 1, price: 90, level: 'عام',
       desc: 'أدوات بسيطة ترتب بيها يومك وتخلص شغلك من غير ما تتوتر.',
       lessons: [
@@ -188,7 +188,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'sewing-basics', cat: 'crafts',
       title: 'الخياطة للمبتدئين — الباترون',
-      instructor: { name: 'أ. نور الهدى سيد', bio: 'مدربة خياطة · 58 طالب', initial: 'ن', color: '#10B981' },
+      instructor: { name: 'أ. نور الهدى سيد', bio: 'مدربة خياطة · 58 طالب', initial: 'ن', color: '#247C75' },
       rating: 4.8, students: 58, hours: 2, price: 120, level: 'مبتدئ',
       desc: 'من إمساك المقص لأول باترون كامل، خطوة بخطوة وبأدوات بسيطة.',
       lessons: [
@@ -200,7 +200,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'woodwork-start', cat: 'crafts',
       title: 'النجارة — أول مشروع',
-      instructor: { name: 'أ. نور الهدى سيد', bio: 'مدربة خياطة · 58 طالب', initial: 'ن', color: '#10B981' },
+      instructor: { name: 'أ. نور الهدى سيد', bio: 'مدربة خياطة · 58 طالب', initial: 'ن', color: '#247C75' },
       rating: 4.6, students: 41, hours: 1.5, price: 100, level: 'مبتدئ',
       desc: 'تتعرف على أدوات النجارة وتعمل مشروع خشب صغير بإيدك.',
       lessons: [
@@ -211,7 +211,7 @@ window.KANZ_DATA = (function () {
     {
       slug: 'phone-repair', cat: 'crafts',
       title: 'صيانة الموبايل — الأساسيات',
-      instructor: { name: 'أ. نور الهدى سيد', bio: 'مدربة خياطة · 58 طالب', initial: 'ن', color: '#10B981' },
+      instructor: { name: 'أ. نور الهدى سيد', bio: 'مدربة خياطة · 58 طالب', initial: 'ن', color: '#247C75' },
       rating: 4.7, students: 63, hours: 2, price: 150, level: 'مبتدئ',
       desc: 'تشخيص أعطال الموبايل وتغيير الشاشة والبطارية بأمان.',
       lessons: [

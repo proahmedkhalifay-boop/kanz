@@ -323,3 +323,64 @@ input,textarea,select{font-family:inherit;font-size:15px}
 .modal p{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.8}
 .modal ol{margin:0 0 14px;padding-inline-start:18px;font-size:12.5px;color:#334155;line-height:1.9}
 .modal .close{width:100%}
+
+/* ============================================================
+   هوية KONOZ Academy: كحلي ملكي + ذهبي + أبيض دافئ + أخضر مائي
+   ============================================================ */
+@font-face{font-family:Amiri;src:url(../fonts/amiri-ar-400.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Amiri;src:url(../fonts/amiri-ar-700.woff2) format('woff2');font-weight:700;font-display:swap}
+
+:root{
+  --navy:#101B32; --blue:#247C75; --purple:#D6AC55; --green:#247C75;
+  --bg:#F5F2EA; --card:#fff; --ink:#101B32; --muted:#6E7688; --faint:#9AA1B0;
+  --line:#E6DFD1;
+  --grad:linear-gradient(135deg,#E9C983,#C99C43);
+  --grad-soft:linear-gradient(135deg,rgba(214,172,85,.16),rgba(214,172,85,.06));
+  --shadow:0 10px 30px rgba(16,27,50,.08);
+  --shadow-sm:0 4px 14px rgba(16,27,50,.06);
+}
+body{background:var(--bg);color:var(--ink)}
+.brand-name,.greet h1,.w-name,.w-sheet h1,.sheet h1,.auth h1{font-family:Amiri,serif;font-weight:700;letter-spacing:0}
+.btn{color:#3A2B0C}
+.btn.ghost{background:#fff;color:var(--navy);box-shadow:var(--shadow-sm)}
+.btn.green{background:linear-gradient(135deg,#2C8E86,#247C75);color:#fff;box-shadow:0 12px 24px rgba(36,124,117,.26)}
+.btn svg{color:inherit}
+.pill.purple{color:#8A6A22;background:rgba(214,172,85,.16)}
+.pill.paid{color:#8A6A22;background:rgba(214,172,85,.14)}
+.pill.free{color:#1E6B65;background:rgba(36,124,117,.10)}
+.pill.grey{background:#F1ECE1;color:#6E7688}
+.tabbar a.on{color:var(--navy)}
+.tabbar a.on svg{color:#B8913F}
+.appicon{background:var(--grad);box-shadow:0 8px 18px rgba(214,172,85,.35)}
+.avatar{background:var(--grad);color:#3A2B0C}
+.cat.on{background:var(--navy);box-shadow:0 12px 24px rgba(16,27,50,.22)}
+.cat.on .tile{background:rgba(214,172,85,.2)}
+.cat.on .tile svg{color:#E7C57F}
+.icon-btn{color:var(--navy)}
+.continue{background:linear-gradient(135deg,#16233F 0%,#101B32 55%,#1B2A4A 100%)}
+.continue:after{background:radial-gradient(circle,rgba(214,172,85,.35),transparent 70%)}
+.hero{background:linear-gradient(150deg,#16233F 0%,#101B32 60%,#0B1220 100%)}
+.hero .rings i{border-color:rgba(214,172,85,.16)}
+.hero-brand{background:rgba(255,255,255,.12)}
+.hero-play .big{color:#101B32}
+.playbtn{background:var(--grad);box-shadow:0 8px 18px rgba(214,172,85,.45);color:#3A2B0C}
+.tabs button.on:after{background:var(--gold,#D6AC55);background:linear-gradient(90deg,#E9C983,#C99C43)}
+.prog .bar i{background:linear-gradient(90deg,#E9C983,#C99C43)}
+.sticky-cta{background:linear-gradient(180deg,rgba(245,242,234,0),#F5F2EA 34%)}
+.search .go{background:var(--grad);color:#3A2B0C}
+.skeleton{background:linear-gradient(90deg,#EFE9DC,#F8F4EA,#EFE9DC)}
+.demo-ribbon{background:linear-gradient(135deg,#F6EBD2,#EFDFBE);color:#7A5C1E}
+.menu .ic{background:var(--grad-soft);color:#8A6A22}
+.w-hero{background:linear-gradient(150deg,#16233F 0%,#101B32 58%,#0B1220 100%)}
+.w-logo{background:var(--grad);box-shadow:0 16px 34px rgba(214,172,85,.35)}
+.w-chip{background:rgba(214,172,85,.14);border-color:rgba(214,172,85,.28);color:#EADFC6}
+.w-chip i{background:#2C8E86}
+.install .go{background:linear-gradient(135deg,#2C8E86,#247C75);box-shadow:0 8px 16px rgba(36,124,117,.26)}
+.install .ic{color:#8A6A22}
+.stat .dot{background:#D6AC55}
+.owner-chip{background:rgba(214,172,85,.16);color:#8A6A22}
+.today b{color:var(--navy)}
+.a-course .cover,.a-head .cover,.course-card .cover,.lesson-row .thumb,.cat .tile{background:var(--grad)}
+.hero-brand svg rect:not(:nth-child(3)){fill:#E7C57F}
+.hero-brand svg rect:nth-child(3){fill:#101B32}
+.sheet .rate svg,.course-card .foot .star{color:#C99C43}

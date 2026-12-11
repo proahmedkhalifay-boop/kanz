@@ -36,7 +36,7 @@
     tag: '<path d="M4 12.5V5a1 1 0 0 1 1-1h7.5L20 11.5 12.5 19 4 12.5Z"/><circle cx="8.5" cy="8.5" r="1.3"/>'
   };
   const ic = (n, cls) => '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || '') + '</svg>';
-  const logo = () => '<div class="appicon"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#fff"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#fff"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#10B981"/></svg></div>';
+  const logo = () => '<div class="appicon"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg></div>';
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const money = (p) => (p > 0 ? p + ' ج.م' : 'مجاني');
@@ -57,13 +57,13 @@
   };
   const topbar = (right, left) => '<div class="topbar">' + right + (left || '<button class="icon-btn" onclick="KANZUI.toast(\'مفيش إشعارات جديدة\')">' + ic('bell') + '</button>') + '</div>';
   const brandBlock = () => '<div class="brand">' + logo() + '<div class="brand-txt"><div class="brand-name">كنوز</div><div class="brand-sub">كورسات في كل المجالات</div></div></div>';
-  const catBySlug = (s) => state.cats.find(c => c.slug === s) || { name: 'مجال', color: '#2563EB', icon: 'grid' };
+  const catBySlug = (s) => state.cats.find(c => c.slug === s) || { name: 'مجال', color: '#247C75', icon: 'grid' };
   const catIcon = (c, on) => '<div class="tile" style="background:' + (on ? '' : 'rgba(' + hexRgb(c.color) + ',.12)') + ';color:' + c.color + '">' + ic(c.icon) + '</div>';
   const hexRgb = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(','); };
   const first = (n) => (n || '').trim().split(' ')[0];
   const unlocked = (course, idx, enrolled) => course.price === 0 || enrolled || idx === 0;
 
-  const logoSvg = () => '<svg viewBox="0 0 24 24"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#fff"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#fff"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#10B981"/></svg>';
+  const logoSvg = () => '<svg viewBox="0 0 24 24"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg>';
   const standalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   let installEvt = null;
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
@@ -105,7 +105,7 @@
   const statCell = (n, l, c) => '<div class="stat"><i class="dot" style="background:' + c + '"></i><b>' + num(n) + '</b><span>' + l + '</span></div>';
   const menuRow = (href, icon, color, title, sub) => '<a href="' + href + '"><span class="ic ' + color + '">' + ic(icon) + '</span><span class="row-txt"><b>' + title + '</b><div class="sub">' + sub + '</div></span><span class="arrow">' + ic('back') + '</span></a>';
   const adminErr = (e) => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty" style="padding-top:50px">' + ic('lock') + '<p style="margin:14px 0">' + esc(e.message || 'حصلت مشكلة.') + '</p><button class="btn sm" style="max-width:220px;margin:0 auto" onclick="location.hash=\'#/admin\'">رجوع للوحة التحكم</button></div></div>';
-  const coverOf = (slug) => { const c = catBySlug(slug); return '<div class="cover" style="background:linear-gradient(135deg,' + c.color + ',#8B5CF6)">' + ic(c.icon) + '</div>'; };
+  const coverOf = (slug) => { const c = catBySlug(slug); return '<div class="cover" style="background:linear-gradient(135deg,' + c.color + ',#D6AC55)">' + ic(c.icon) + '</div>'; };
 
   async function viewAdmin() {
     let s = { courses: 0, lessons: 0, students: 0, cats: state.cats.length, today: { students: 0, done: 0, enrolls: 0 } };
@@ -115,7 +115,7 @@
       topbar(brandBlock(), '<div class="avatar">' + esc((name[0] || 'أ')) + '<span class="dot"></span></div>') +
       '<div class="greet" style="padding-bottom:14px"><h1 style="font-size:26px">لوحة التحكم</h1>' +
       '<p>أهلاً ' + esc(name) + ' <span style="opacity:.45">·</span> <span class="owner-chip">★ مالك المنصة</span></p></div>' +
-      '<div class="stat-row">' + statCell(s.courses, 'كورس', '#2563EB') + statCell(s.lessons, 'درس', '#8B5CF6') + statCell(s.students, 'طالب', '#10B981') + statCell(s.cats, 'مجال', '#F59E0B') + '</div>' +
+      '<div class="stat-row">' + statCell(s.courses, 'كورس', '#247C75') + statCell(s.lessons, 'درس', '#D6AC55') + statCell(s.students, 'طالب', '#247C75') + statCell(s.cats, 'مجال', '#D6AC55') + '</div>' +
       '<button class="btn" style="padding:13px;font-size:14px;margin-bottom:18px" onclick="location.hash=\'#/admin/course/new\'">' + ic('plus') + ' إضافة كورس جديد</button>' +
       '<div class="sec"><h2>إدارة المنصة</h2><a href="#/admin/courses">كل الكورسات</a></div>' +
       '<div class="menu">' +
@@ -294,7 +294,7 @@
   const courseCard = (c) => {
     const cat = catBySlug(c.cat);
     return '<a class="course-card" href="#/course/' + c.slug + '">' +
-      '<div class="cover" style="background:linear-gradient(135deg,' + cat.color + ',#8B5CF6)">' + ic(cat.icon) + '</div>' +
+      '<div class="cover" style="background:linear-gradient(135deg,' + cat.color + ',#D6AC55)">' + ic(cat.icon) + '</div>' +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor.name) + ' · ' + c.lessons.length + ' درس · ' + c.hours + ' ساعات</div>' +
       '<div class="foot"><span class="star">★</span><span>' + c.rating + '</span><span>·</span><span>' + c.students + ' طالب</span></div></div>' +
@@ -325,14 +325,14 @@
       '<div class="hero"><div class="rings"><i style="width:210px;height:210px;top:-40px;left:-60px"></i><i style="width:300px;height:300px;top:-90px;left:-110px"></i></div>' +
       '<div class="hero-top"><div style="display:flex;gap:8px"><button class="round" onclick="KANZUI.toast(\'اللينك اتنسخ\')">' + ic('share') + '</button>' +
       '<button class="round" onclick="KANZUI.toast(\'الكورس اتحفظ\')">' + ic('bookmark') + '</button></div>' +
-      '<div class="hero-brand">' + '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#fff"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#fff"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#10B981"/></svg> كنوز</div>' +
+      '<div class="hero-brand">' + '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg> كنوز</div>' +
       '<button class="round solid" onclick="location.hash=\'#/category/' + c.cat + '\'">' + ic('back') + '</button></div>' +
       '<div class="hero-play"><a class="big" href="#/lesson/' + slug + '/' + p.nextIdx + '">' + ic('play') + '</a></div>' +
       '<div class="hero-chips"><span class="chip">' + c.lessons.length + ' درس</span><span class="chip">' + c.hours + ' ساعات</span><span class="chip">شهادة إتمام</span></div></div>' +
       '<div class="sheet"><div class="top"><span class="pill purple">' + esc(cat.name) + ' · ' + esc(c.level) + '</span>' +
       '<span class="rate">' + c.rating + ' ' + ic('star') + '</span></div>' +
       '<h1>' + esc(c.title) + '</h1>' +
-      '<div class="instructor"><div class="avatar sm" style="background:linear-gradient(135deg,' + c.instructor.color + ',#2563EB)">' + esc(c.instructor.initial) + '<i class="dot"></i></div>' +
+      '<div class="instructor"><div class="avatar sm" style="background:linear-gradient(135deg,' + c.instructor.color + ',#247C75)">' + esc(c.instructor.initial) + '<i class="dot"></i></div>' +
       '<div class="who"><b>' + esc(c.instructor.name) + '</b><span>' + esc(c.instructor.bio) + '</span></div>' +
       '<span class="pill ' + (c.price ? 'paid' : 'free') + '" style="margin-inline-start:auto">' + money(c.price) + '</span></div>' +
       '<div class="prog"><div class="lbls"><span>' + p.done.length + ' من ' + p.total + ' درس</span><span>تقدمك في الكورس</span></div>' +
@@ -424,7 +424,7 @@
       '<div class="profile" style="margin:0;flex-direction:column;align-items:flex-start;gap:2px;padding:14px"><span>دروس خلصتها</span><b style="font-size:22px">' + totalDone + '</b></div></div>' +
       '<div class="sec"><h2>كورساتي</h2><a href="#/courses">زوّد</a></div>' +
       rows.map(p => '<a class="course-card" href="#/course/' + p.course.slug + '">' +
-        '<div class="cover" style="background:linear-gradient(135deg,' + catBySlug(p.course.cat).color + ',#8B5CF6)">' + ic(catBySlug(p.course.cat).icon) + '</div>' +
+        '<div class="cover" style="background:linear-gradient(135deg,' + catBySlug(p.course.cat).color + ',#D6AC55)">' + ic(catBySlug(p.course.cat).icon) + '</div>' +
         '<div class="body"><h3>' + esc(p.course.title) + '</h3><div class="meta">' + p.done.length + ' من ' + p.total + ' درس</div>' +
         '<div class="prog" style="margin-top:6px"><div class="bar"><i style="width:' + p.percent + '%"></i></div></div></div></a>').join('') +
       '<div class="menu"><button onclick="KANZUI.install()"><span class="ic">' + ic('download') + '</span>تثبيت كنوز على الموبايل<span class="arrow">' + ic('back') + '</span></button>' +
@@ -442,7 +442,7 @@
     return true;
   }
 
-  const notFound = () => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty">الصفحة مش موجودة. <a href="#/home" style="color:#2563EB">الرئيسية</a></div></div>';
+  const notFound = () => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty">الصفحة مش موجودة. <a href="#/home" style="color:#247C75">الرئيسية</a></div></div>';
 
   /* ---------------- router ---------------- */
   async function render() {
@@ -500,7 +500,7 @@
       try {
         const u = kind === 'signup' ? await KANZ.signUp({ name, email, password: pass }) : await KANZ.signIn({ email, password: pass });
         if (u && u.needsConfirm) {
-          err.innerHTML = '<div class="ok" style="background:#ECFDF5;border-right-color:#10B981;color:#0E6B4F;font-size:12px;padding:10px 12px;border-radius:12px;margin-bottom:12px">تم إنشاء حسابك. افتح إيميلك واضغط لينك التأكيد، وبعدها ارجع سجّل دخول.</div>';
+          err.innerHTML = '<div class="ok" style="background:#ECFDF5;border-right-color:#247C75;color:#0E6B4F;font-size:12px;padding:10px 12px;border-radius:12px;margin-bottom:12px">تم إنشاء حسابك. افتح إيميلك واضغط لينك التأكيد، وبعدها ارجع سجّل دخول.</div>';
           return;
         }
         state.user = u;
