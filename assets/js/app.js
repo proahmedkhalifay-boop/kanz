@@ -299,14 +299,52 @@
   async function viewAdminCategories() {
     let list;
     try { list = await KANZ.adminCategories(); } catch (e) { return adminErr(e); }
-    const rows = list.map(c => '<div class="lrow"><span class="num" style="background:rgba(' + hexRgb(c.color) + ',.14);color:' + c.color + '">' + ic(c.icon) + '</span><span class="txt"><b>' + esc(c.name_ar) + '</b><span>' + c.count + ' كورس</span></span></div>').join('');
-    return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">المجالات</div><div class="brand-sub">' + list.length + ' مجال</div></div></div>', spacer) +
-      rows + '<div class="note">المجالات ثابتة دلوقتي. لو عايز تضيف مجال جديد أو تغيّر اسمه، قوللي وأنا أظبطها.</div></div>';
+    const rows = list.map(c => '<a class="a-course" href="#/admin/category/' + esc(c.slug) + '/edit">' +
+      '<div class="cover" style="background:linear-gradient(135deg,' + esc(c.color) + ',#D6AC55)">' + ic(c.icon) + '</div>' +
+      '<div class="body"><h3>' + esc(c.name_ar) + '</h3><div class="meta">' + num(c.count) + ' كورس</div></div>' +
+      '<span class="edit">' + ic('pencil') + '</span></a>').join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">المجالات</div><div class="brand-sub">' + list.length + ' مجال</div></div></div>',
+        '<button class="icon-btn" onclick="location.hash=\'#/admin/category/new\'">' + ic('plus') + '</button>') +
+      '<button class="btn" style="padding:13px;font-size:14px;margin:6px 0 14px" onclick="location.hash=\'#/admin/category/new\'">' + ic('plus') + ' إضافة مجال جديد</button>' +
+      (rows || '<div class="empty-sm">مفيش مجالات لسه. ضيف أول مجال.</div>') +
+      '<div class="note">دوس على أي مجال تعدّل اسمه أو أيقونته أو لونه. المجال اللي فيه كورسات مش بيتحذف غير لما تنقل كورساته.</div>' +
+      '</div>' + tabbar('#/admin');
+  }
+
+  const CAT_ICONS = ['code', 'globe', 'brush', 'megaphone', 'calc', 'person', 'books', 'cap', 'board', 'tag', 'star', 'grid'];
+  const CAT_COLORS = ['#247C75', '#D6AC55', '#101B32', '#8A6A22', '#C0563B', '#3B6EA5'];
+
+  async function viewCategoryForm(slug) {
+    const isNew = !slug;
+    let c = { slug: '', name_ar: '', icon: 'grid', color: CAT_COLORS[0], sort_order: 0 };
+    if (!isNew) {
+      let list = [];
+      try { list = await KANZ.adminCategories(); } catch (e) { return adminErr(e); }
+      c = list.find(x => x.slug === slug);
+      if (!c) return notFound();
+    }
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin/categories\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">' + (isNew ? 'مجال جديد' : 'تعديل المجال') + '</div><div class="brand-sub">' + (isNew ? 'هيظهر في الرئيسية' : esc(c.name_ar)) + '</div></div></div>') +
+      '<div class="form-card">' +
+      field('c-name', 'اسم المجال', c.name_ar, 'text', 'مثال: برمجة') +
+      (isNew ? field('c-slug', 'الرابط بالحروف الإنجليزية', '', 'text', 'programming', 'حروف إنجليزي صغيرة وأرقام وشرطات') : '<input type="hidden" id="c-slug" value="' + esc(c.slug) + '">') +
+      '<div class="field"><label>الأيقونة</label><div class="iconpick" id="c-icons">' +
+        CAT_ICONS.map(k => '<button type="button" class="ipick' + (k === c.icon ? ' on' : '') + '" data-k="' + k + '" onclick="KANZUI.pickCat(\'icon\',\'' + k + '\')">' + ic(k) + '</button>').join('') +
+      '</div></div>' +
+      '<div class="field"><label>اللون</label><div class="iconpick" id="c-colors">' +
+        CAT_COLORS.map(k => '<button type="button" class="cpick' + (k === c.color ? ' on' : '') + '" data-k="' + k + '" style="background:' + k + '" onclick="KANZUI.pickCat(\'color\',\'' + k + '\')"></button>').join('') +
+      '</div></div>' +
+      field('c-sort', 'الترتيب في الرئيسية (الأصغر الأول)', c.sort_order || 0, 'number') +
+      '</div>' +
+      '<div class="form-actions"><button class="btn" onclick="KANZUI.saveCategory(' + (isNew ? 'true' : 'false') + ')">' + (isNew ? 'إنشاء المجال' : 'حفظ التعديلات') + '</button></div>' +
+      (isNew ? '' : '<button class="btn ghost2" style="margin-bottom:20px" onclick="KANZUI.delCategory(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف المجال</button>') +
+      '</div>' + tabbar('#/admin');
   }
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v28</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v29</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -814,7 +852,13 @@
   }
 
   /* ---------------- router ---------------- */
+  let loadTimer = null;
   async function render() {
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(() => {
+      const box = document.getElementById('app');
+      if (box && !box.querySelector('.screen')) box.innerHTML = '<div class="screen"><div class="skeleton" style="margin-top:60px"></div><div class="skeleton"></div></div>';
+    }, 220);
     const hash = location.hash.replace(/^#/, '') || '/home';
     const parts = hash.split('/').filter(Boolean);
     const page = parts[0] || 'home';
@@ -845,6 +889,11 @@
           else if (sub === 'students') html = await viewAdminStudents();
           else if (sub === 'pending') html = await viewAdminPending();
           else if (sub === 'categories') html = await viewAdminCategories();
+          else if (sub === 'category') {
+            const slug = decodeURIComponent(parts[2] || '');
+            if (!slug || slug === 'new') html = await viewCategoryForm(null);
+            else html = await viewCategoryForm(slug);
+          }
           else if (sub === 'settings') html = viewAdminSettings();
           else if (sub === 'lessons') html = await viewAdminLessons();
           else if (sub === 'quizzes') html = await viewAdminQuizzes();
@@ -880,6 +929,7 @@
     } catch (e) {
       html = '<div class="screen">' + topbar(brandBlock()) + '<div class="empty">حصلت مشكلة: ' + esc(e.message) + '</div></div>';
     }
+    clearTimeout(loadTimer);
     app.innerHTML = html || '';
     window.scrollTo(0, 0);
   }
@@ -975,6 +1025,35 @@
     async submitCourse(slug) {
       if (!confirm('تبعت الكورس لإدارة كنوز للمراجعة؟')) return;
       try { await KANZ.submitCourse(slug); toast('اتبعت للمراجعة'); render(); } catch (e) { toast(e.message); }
+    },
+    pickCat(kind, v) {
+      const box = document.getElementById(kind === 'icon' ? 'c-icons' : 'c-colors');
+      if (box) box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === v));
+      state['cat_' + kind] = v;
+    },
+    async saveCategory(isNew) {
+      const v = (id) => ((document.getElementById(id) || {}).value || '').trim();
+      const name = v('c-name');
+      if (name.length < 2) return toast('اكتب اسم المجال');
+      const slug = isNew ? v('c-slug').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') : v('c-slug');
+      if (!slug) return toast('اكتب رابط المجال بالحروف الإنجليزية');
+      const iconOn = document.querySelector('#c-icons .ipick.on');
+      const colorOn = document.querySelector('#c-colors .cpick.on');
+      const payload = { name_ar: name, slug: slug,
+        icon: iconOn ? iconOn.dataset.k : 'grid',
+        color: colorOn ? colorOn.dataset.k : '#247C75',
+        sort_order: parseInt(v('c-sort') || '0', 10) || 0 };
+      try {
+        await KANZ.saveCategory(payload, isNew);
+        state.cats = await KANZ.categories();
+        toast(isNew ? 'تمت إضافة المجال' : 'تم حفظ التعديلات');
+        location.hash = '#/admin/categories';
+      } catch (e) { toast(e.message); }
+    },
+    async delCategory(slug) {
+      if (!confirm('هتحذف المجال ده؟')) return;
+      try { await KANZ.deleteCategory(slug); state.cats = await KANZ.categories(); toast('اتحذف'); location.hash = '#/admin/categories'; }
+      catch (e) { toast(e.message); }
     },
     async deleteCourse(slug) {
       if (!confirm('هتحذف الكورس ودروسه خالص. متأكد؟')) return;

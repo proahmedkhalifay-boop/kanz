@@ -121,6 +121,18 @@ window.KANZ = (function () {
       if (c) { c.status = 'pending'; c.published = false; write('kanz:admin', rows); }
       return true;
     },
+    async saveCategory(payload, isNew) {
+      const list = D.categories;
+      if (isNew) { if (list.some(c => c.slug === payload.slug)) fail('الرابط ده مستخدم.'); list.push({ slug: payload.slug, name: payload.name_ar, icon: payload.icon, color: payload.color }); }
+      else { const c = list.find(x => x.slug === payload.slug); if (c) { c.name = payload.name_ar; c.icon = payload.icon; c.color = payload.color; } }
+      return true;
+    },
+    async deleteCategory(slug) {
+      const n = D.courses.filter(c => c.cat === slug).length;
+      if (n) fail('المجال ده فيه ' + n + ' كورس. انقل الكورسات لمجال تاني الأول.');
+      const i = D.categories.findIndex(c => c.slug === slug); if (i > -1) D.categories.splice(i, 1);
+      return true;
+    },
     async adminTeachers() { return [{ id: 't1', full_name: 'كريم فؤاد', created_at: new Date().toISOString(), courses: demo.adminRows().filter(x => x.instructor_id).length, pending: 1, published: 0 }]; },
     async pendingCourses() {
       return demo.adminRows().filter(x => x.status === 'pending')
@@ -207,7 +219,7 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
       if (error) fail(arError(error.message, error.code));
-      return (data || []).map((x, i) => ({ slug: x.slug, name: x.name_ar, icon: x.icon, color: brandColor(i),
+      return (data || []).map((x, i) => ({ slug: x.slug, name: x.name_ar, icon: x.icon, color: x.color || brandColor(i),
         count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
     },
     async courses(cat) {
@@ -344,8 +356,28 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
       if (error) fail(arError(error.message, error.code));
-      return (data || []).map((x, i) => ({ slug: x.slug, name_ar: x.name_ar, icon: x.icon, color: brandColor(i),
+      return (data || []).map((x, i) => ({ slug: x.slug, name_ar: x.name_ar, icon: x.icon, color: x.color || brandColor(i), sort_order: x.sort_order || 0,
         count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
+    },
+    async saveCategory(payload, isNew) {
+      const c = await loadSupabase();
+      if (isNew) {
+        const { error } = await c.from('categories').insert(payload);
+        if (error) fail(arError(error.message, error.code));
+      } else {
+        const { slug, ...row } = payload;
+        const { error } = await c.from('categories').update(row).eq('slug', slug);
+        if (error) fail(arError(error.message, error.code));
+      }
+      return true;
+    },
+    async deleteCategory(slug) {
+      const c = await loadSupabase();
+      const { count } = await c.from('courses').select('*', { count: 'exact', head: true }).eq('category_slug', slug);
+      if (count) fail('المجال ده فيه ' + count + ' كورس. انقل الكورسات لمجال تاني الأول.');
+      const { error } = await c.from('categories').delete().eq('slug', slug);
+      if (error) fail(arError(error.message, error.code));
+      return true;
     },
     /* ---------- المعلمون ---------- */
     async profile() {
@@ -469,6 +501,8 @@ window.KANZ = (function () {
     submitCourse: (s) => api.submitCourse(s),
     pendingCourses: () => api.pendingCourses(),
     adminTeachers: () => api.adminTeachers(),
+    saveCategory: (p, isNew) => api.saveCategory(p, isNew),
+    deleteCategory: (s) => api.deleteCategory(s),
     reviewCourse: (s, st, n) => api.reviewCourse(s, st, n),
 
     async allCourses() { return await api.courses(); },
