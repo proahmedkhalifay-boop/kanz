@@ -67,7 +67,7 @@
     return '<nav class="tabbar">' + items.map(([h, i, t]) =>
       '<a href="' + h + '" class="' + (active === h ? 'on' : '') + '">' + ic(i) + '<span>' + t + '</span></a>').join('') + '</nav>';
   };
-  const topbar = (right, left) => '<div class="topbar">' + right + (left || '<button class="icon-btn" onclick="KANZUI.toast(\'مفيش إشعارات جديدة\')">' + ic('bell') + '</button>') + '</div>';
+  const topbar = (right, left) => '<div class="topbar">' + right + (left || '<span style="width:44px;display:inline-block"></span>') + '</div>';
   const brandBlock = () => '<div class="brand">' + logo() + '<div class="brand-txt"><div class="brand-name">كنوز</div><div class="brand-sub">كورسات في كل المجالات</div></div></div>';
   const catBySlug = (s) => state.cats.find(c => c.slug === s) || { name: 'مجال', color: '#247C75', icon: 'grid' };
   const catIcon = (c, on) => '<div class="tile" style="background:' + (on ? '' : 'rgba(' + hexRgb(c.color) + ',.12)') + ';color:' + c.color + '">' + ic(c.icon) + '</div>';
@@ -270,13 +270,18 @@
     const body = list.map(c => {
       const rows = (c.lessons || []);
       total += rows.length;
-      return '<div class="asec"><h3>' + esc(c.title) + '</h3>' +
-        (rows.length ? rows.map((l, i) => '<div class="lrow"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(l.title || l.t || 'درس') + '</b><span>' + (l.duration_minutes || l.m || 0) + ' دقيقة</span></span></div>').join('')
-          : '<div class="empty-sm">مفيش دروس في الكورس ده.</div>') + '</div>';
+      return '<div class="asec"><div style="display:flex;align-items:center;gap:8px"><h3 style="flex:1">' + esc(c.title) + '</h3>' +
+        '<button class="icon-btn" title="إضافة درس" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/lesson/new\'">' + ic('plus') + '</button></div>' +
+        (rows.length ? rows.map((l, i) => '<div class="lrow" style="cursor:pointer" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/lesson/' + esc(l.id) + '\'">' +
+          '<span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(l.title || l.t || 'درس') + '</b><span>' + (l.duration_minutes || l.m || 0) + ' دقيقة</span></span>' +
+          '<span class="edit">' + ic('pencil') + '</span>' +
+          '<button class="icon-btn del" title="حذف الدرس" onclick="event.stopPropagation();KANZUI.delLesson(\'' + esc(c.slug) + '\',\'' + esc(l.id) + '\',\'admin\')">' + ic('trash') + '</button></div>').join('')
+          : '<div class="empty-sm">مفيش دروس في الكورس ده لسه — دوس + وضيف أول درس.</div>') + '</div>';
     }).join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الدروس</div><div class="brand-sub">' + total + ' درس في ' + list.length + ' كورس</div></div></div>') +
-      (body || '<div class="empty">مفيش دروس لسه.</div>') + '</div>' + tabbar('#/admin');
+      (body || '<div class="empty">مفيش دروس لسه.</div>') +
+      '<div class="note">دوس على أي درس تعدّله، والسلة بتحذفه بعد تأكيد.</div></div>' + tabbar('#/admin');
   }
 
   async function viewAdminQuizzes() {
@@ -284,7 +289,7 @@
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الاختبارات</div><div class="brand-sub">' + cs.length + ' اختبار</div></div></div>') +
       cs.map(c => '<div class="lrow"><span class="num">' + ic('quiz') + '</span><span class="txt"><b>' + esc(c.title) + '</b><span>' + quizOf(c.slug).length + ' أسئلة · النجاح من ٦٠٪</span></span></div>').join('') +
-      '<div class="note">تعديل الأسئلة من لوحة التحكم محتاج جدول quizzes وquiz_questions. دلوقتي الأسئلة جوه كود الواجهة (٤ أسئلة للتسويق الرقمي و٣ عامة لأي كورس).</div>' +
+      '<div class="note">الأسئلة دلوقتي جاهزة لكل كورس (٣ أسئلة عامة، و٤ لمادة التسويق الرقمي) والنجاح من ٦٠٪. إضافة أسئلة خاصة بكل كورس من لوحة التحكم محتاجة جدول أسئلة في قاعدة البيانات — قولّي لو تحب أبنيها.</div>' +
       '</div>' + tabbar('#/admin');
   }
 
@@ -365,7 +370,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v35</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v36</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -394,7 +399,7 @@
       '<div class="cats">' + cats.map((c, i) =>
         '<a class="cat ' + (i === 0 ? 'on' : '') + '" href="#/category/' + c.slug + '">' + catIcon(c, i === 0) +
         '<b>' + esc(c.name) + '</b><span>' + c.count + ' كورس</span></a>').join('') +
-        '<button class="cat more" onclick="KANZUI.toast(\'مجالات أكتر هتتضاف قريب\')"><div class="tile">' + ic('plus') + '</div><b>المزيد</b><span>&nbsp;</span></button>' +
+        '<a class="cat more" href="#/courses"><div class="tile">' + ic('plus') + '</div><b>كل المجالات</b><span>&nbsp;</span></a>' +
       '</div>' +
       (cont ? '<a class="continue" href="#/lesson/' + cont.course.slug + '/' + cont.nextIdx + '">' +
         '<div class="lbl">كمّل اللي بدأته</div><h3>' + esc(cont.course.title) + '</h3>' +
@@ -567,13 +572,6 @@
     { q: 'لو وقفت في نقطة مش فاهمها؟', o: ['تسيب الكورس', 'تسأل أو تراجع الدرس', 'تكمّل وتنساها'], a: 1 }
   ];
   const quizOf = (slug) => QUIZZES[slug] || QUIZ_FALLBACK;
-  const certCode = (email, slug) => {
-    let h = 0; const str = (email || '') + '|' + slug;
-    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return 'KZ-' + h.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
-  };
-  const certsRead = () => { try { return JSON.parse(localStorage.getItem('kanz:certs') || '[]'); } catch (e) { return []; } };
-  const certsWrite = (list) => { try { localStorage.setItem('kanz:certs', JSON.stringify(list)); } catch (e) { } };
 
   async function viewQuizzes() {
     const cs = await KANZ.allCourses();
@@ -605,52 +603,80 @@
       '<div class="note">مفيش رجوع لورا، جاوب اللي تعرفه.</div>';
   }
 
-  function quizResultHtml(slug, qs, answers) {
+  async function quizResultHtml(slug, qs, answers) {
     const right = qs.reduce((n, q, i) => n + (answers[i] === q.a ? 1 : 0), 0);
     const pct = Math.round((right / qs.length) * 100);
     const passed = pct >= 60;
-    return '<div class="quiz-result ' + (passed ? 'pass' : 'fail') + '">' +
+    let done = 0, total = 0;
+    try {
+      const c = await KANZ.course(slug);
+      total = (c && c.lessons ? c.lessons.length : 0);
+      done = (await KANZ.done(slug)).length;
+    } catch (e) { }
+    const finished = total > 0 && done >= total;
+    const head = '<div class="quiz-result ' + (passed ? 'pass' : 'fail') + '">' +
       '<div class="score"><b>' + pct + '٪</b><span>' + right + ' من ' + qs.length + ' صح</span></div>' +
-      '<h2>' + (passed ? 'عدّيت!' : 'محاولة كويسة') + '</h2>' +
-      '<p>' + (passed ? 'خد شهادتك دلوقتي، وفيها كود تقدر تبعته لأي حد يتأكد منه.' : 'راجع الدروس وجرب تاني، النجاح من ٦٠٪.') + '</p>' +
-      (passed ? '<button class="btn" onclick="KANZUI.issueCert(\'' + slug + '\')">خد الشهادة</button><div style="height:10px"></div>' : '') +
+      '<h2>' + (passed ? 'عدّيت!' : 'محاولة كويسة') + '</h2>';
+    if (!passed) return head + '<p>راجع الدروس وجرب تاني، النجاح من ٦٠٪.</p><a class="btn ghost" href="#/course/' + slug + '">رجوع للكورس</a></div>';
+    if (!finished) return head + '<p>فاضل ' + (total - done) + ' درس في الكورس (خلّصت ' + done + ' من ' + total + '). الشهادة بتطلع بعد ما تخلص كل الدروس — والاختبار محفوظ لك.</p>' +
+      '<a class="btn" href="#/course/' + slug + '">كمّل الدروس</a><div style="height:10px"></div><a class="btn ghost" href="#/cert/' + slug + '">شوف صفحة الشهادة</a></div>';
+    return head + '<p>خد شهادتك دلوقتي، وفيها كود تقدر تبعته لأي حد يتأكد منه.</p>' +
+      '<button class="btn" onclick="KANZUI.issueCert(\'' + slug + '\')">خد الشهادة</button><div style="height:10px"></div>' +
       '<a class="btn ghost" href="#/course/' + slug + '">رجوع للكورس</a></div>';
   }
 
   async function viewCert(slug) {
     const c = await KANZ.course(slug);
     if (!c) return notFound();
-    const u = state.user || { name: 'طالب كنوز', email: 'guest' };
-    const code = certCode(u.email, slug);
-    const rec = certsRead().find(x => x.code === code);
-    if (!rec) return '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty">مفيش شهادة للكورس ده لسه. عدّي الاختبار الأول.</div><a class="btn" href="#/quiz/' + slug + '">ادخل الاختبار</a></div>';
-    const d = new Date(rec.date);
-    const dateStr = d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    let rec = null;
+    try { rec = await KANZ.certificate(slug); } catch (e) { }
+    if (!rec) {
+      let done = 0;
+      try { done = (await KANZ.done(slug)).length; } catch (e) { }
+      const total = (c.lessons || []).length;
+      return '<div class="screen fade-in">' + topbar(brandBlock()) +
+        '<div class="empty">مفيش شهادة للكورس ده لسه.<br>خلّصت ' + done + ' من ' + total + ' درس — الشهادة بتطلع بعد ما تخلص كل الدروس وتعدّي الاختبار.</div>' +
+        '<a class="btn" href="#/course/' + slug + '">كمّل الكورس</a></div>' + tabbar('#/home');
+    }
+    const name = rec.full_name || rec.name || 'طالب كنوز';
+    const title = rec.course_title || rec.title || c.title;
+    const when = new Date(rec.issued_at || rec.date || Date.now());
+    const dateStr = when.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
     return '<div class="screen fade-in cert-screen">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/course/' + slug + '\'">' + ic('back') + '</button>' +
         '<div class="brand-txt"><div class="brand-name">شهادة إتمام</div><div class="brand-sub">كنوز</div></div></div>') +
       '<div class="cert-card"><div class="cert-brand">' + logo() + '</div>' +
       '<div class="cert-kicker">شهادة إتمام</div>' +
-      '<h2 class="cert-name">' + esc(rec.name) + '</h2>' +
+      '<h2 class="cert-name">' + esc(name) + '</h2>' +
       '<p class="cert-line">أتم بنجاح كورس</p>' +
-      '<h3 class="cert-course">' + esc(rec.title) + '</h3>' +
-      '<div class="cert-foot"><div><span>التاريخ</span><b>' + dateStr + '</b></div><div><span>كود التحقق</span><b class="code">' + rec.code + '</b></div></div>' +
+      '<h3 class="cert-course">' + esc(title) + '</h3>' +
+      '<div class="cert-foot"><div><span>التاريخ</span><b>' + dateStr + '</b></div><div><span>كود التحقق</span><b class="code">' + esc(rec.code) + '</b></div></div>' +
       '<div class="cert-seal">' + ic('star') + '</div></div>' +
-      '<div class="cert-actions"><button class="btn navy" onclick="KANZUI.toast(\'اللينك اتنسخ\')">' + ic('share') + ' شارك الشهادة</button>' +
-      '<div style="height:10px"></div><a class="btn ghost" href="#/verify/' + rec.code + '">صفحة التحقق من الشهادة</a></div>' +
-      '<div class="note">أي حد معاه الكود ده يقدر يتأكد من الشهادة من صفحة التحقق.</div></div>' + tabbar('#/account');
+      '<div class="cert-actions"><button class="btn navy" onclick="KANZUI.shareCert(\'' + esc(rec.code) + '\')">' + ic('share') + ' شارك الشهادة</button>' +
+      '<div style="height:10px"></div><a class="btn ghost" href="#/verify/' + esc(rec.code) + '">صفحة التحقق من الشهادة</a></div>' +
+      '<div class="note">أي حد معاه الكود ده يقدر يتأكد من الشهادة من صفحة التحقق، من أي جهاز.</div></div>' + tabbar('#/account');
   }
 
-  function viewVerify(code) {
-    const rec = certsRead().find(x => x.code === (code || '').toUpperCase());
+  async function viewVerify(code) {
+    const clean = String(code || '').trim().toUpperCase();
+    let rec = null;
+    if (clean) { try { rec = await KANZ.verifyCertificate(clean); } catch (e) { } }
+    let box = '';
+    if (clean) {
+      if (rec && rec.unavailable) {
+        box = '<div class="verify-bad">' + ic('lock') + '<div><b>التحقق مش شغال دلوقتي</b><span>جرب تاني بعد شوية.</span></div></div>';
+      } else if (rec) {
+        const when = new Date(rec.issued_at || rec.date || Date.now()).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+        box = '<div class="verify-ok">' + ic('check') + '<div><b>شهادة صحيحة</b><span>' + esc(rec.full_name || rec.name || '') + ' · ' + esc(rec.course_title || rec.title || '') + '</span><span>' + when + '</span></div></div>';
+      } else {
+        box = '<div class="verify-bad">' + ic('lock') + '<div><b>مفيش شهادة بالكود ده</b><span>اتأكد من الكود تاني.</span></div></div>';
+      }
+    }
     return '<div class="screen fade-in">' + topbar(brandBlock()) +
       '<div class="greet"><h1>التحقق من شهادة</h1><p>اكتب كود الشهادة اللي وصلك.</p></div>' +
-      '<div class="field"><label>كود الشهادة</label><input id="f-code" placeholder="KZ-XXXXXX" value="' + esc(code || '') + '"></div>' +
+      '<div class="field"><label>كود الشهادة</label><input id="f-code" placeholder="KZ-XXXXXX" value="' + esc(clean) + '"></div>' +
       '<button class="btn" onclick="location.hash=\'#/verify/\'+((document.getElementById(\'f-code\')||{}).value||\'\').trim()">تحقق</button>' +
-      (code ? (rec
-        ? '<div class="verify-ok">' + ic('check') + '<div><b>شهادة صحيحة</b><span>' + esc(rec.name) + ' · ' + esc(rec.title) + '</span></div></div>'
-        : '<div class="verify-bad">' + ic('lock') + '<div><b>مفيش شهادة بالكود ده</b><span>اتأكد من الكود تاني.</span></div></div>') : '') +
-      '</div>';
+      box + '</div>';
   }
 
   async function viewSearch(q) {
@@ -933,7 +959,7 @@
       else if (page === 'signup') html = authForm('signup');
       else if (page === 'quiz') html = await viewQuiz(parts[1] || '');
       else if (page === 'cert') html = await viewCert(parts[1] || '');
-      else if (page === 'verify') html = viewVerify(parts[1] || '');
+      else if (page === 'verify') html = await viewVerify(parts[1] || '');
       else if (page === 'forgot') html = viewForgot();
       else if (page === 'reset' || /(^|&)type=recovery/.test(hash)) html = viewReset();
       else if (page === 'account') html = await viewAccount();
@@ -996,23 +1022,40 @@
   /* ---------------- actions ---------------- */
   const UI = {
     toast,
-    answer(slug, i, k) {
+    async answer(slug, i, k) {
       const box = document.getElementById('quiz-box');
       const st = box._quiz || (box._quiz = { answers: [] });
       st.answers[i] = k;
       const qs = quizOf(slug);
       if (i + 1 < qs.length) { box.innerHTML = quizStepHtml(slug, qs, i + 1, st.answers); }
-      else { box.innerHTML = quizResultHtml(slug, qs, st.answers); }
+      else {
+        box.innerHTML = '<div class="skeleton" style="margin-top:20px"></div>';
+        box.innerHTML = await quizResultHtml(slug, qs, st.answers);
+      }
     },
     async issueCert(slug) {
-      const c = await KANZ.course(slug);
-      if (!c) return;
-      const u = state.user || { name: 'طالب كنوز', email: 'guest' };
-      const code = certCode(u.email, slug);
-      const list = certsRead().filter(x => x.code !== code);
-      list.push({ code, slug, title: c.title, name: u.name || 'طالب كنوز', date: new Date().toISOString() });
-      certsWrite(list);
-      location.hash = '#/cert/' + slug;
+      try {
+        await KANZ.issueCertificate(slug);
+        location.hash = '#/cert/' + slug;
+      } catch (e) {
+        toast(e.message || 'مقدرناش نصدر الشهادة دلوقتي.');
+      }
+    },
+    async shareCert(code) {
+      const url = location.origin + location.pathname + '#/verify/' + encodeURIComponent(code);
+      const text = 'شهادة إتمام من كنوز — كود التحقق: ' + code;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'شهادة كنوز', text: text, url: url }); return; }
+      } catch (e) { }
+      try {
+        await navigator.clipboard.writeText(text + '\n' + url);
+        toast('لينك التحقق والكود اتنسخوا');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text + '\n' + url; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('لينك التحقق والكود اتنسخوا'); } catch (e2) { toast('الكود: ' + code); }
+        ta.remove();
+      }
     },
     lessonTab(btn) {
       const wrap = btn.closest('.lesson-body');

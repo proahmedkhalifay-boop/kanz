@@ -140,6 +140,26 @@ window.KANZ = (function () {
       let role = 'student'; try { role = localStorage.getItem('kanz:role') || 'student'; } catch (e) { }
       return { full_name: (demo.user() || {}).name || 'طالب كنوز', role: role };
     },
+    /* ---------- الشهادات (وضع التجربة) ---------- */
+    async certificate(slug) {
+      const u = demo.user(); if (!u) return null;
+      return read('kanz:certs', []).find(x => x.slug === slug) || null;
+    },
+    async issueCertificate(slug) {
+      const u = demo.user(); if (!u) fail('سجّل دخول الأول عشان تقدر تاخد شهادتك.');
+      const c = D.courses.find(x => x.slug === slug); if (!c) fail('الكورس مش موجود.');
+      const list = read('kanz:certs', []);
+      let rec = list.find(x => x.slug === slug);
+      if (!rec) {
+        rec = { code: 'KZ-' + Math.random().toString(36).slice(2, 8).toUpperCase(), slug: slug, name: u.name, email: u.email, title: c.title, date: new Date().toISOString() };
+        list.push(rec); write('kanz:certs', list);
+      }
+      return rec;
+    },
+    async verifyCertificate(code) {
+      const k = String(code || '').trim().toUpperCase();
+      return read('kanz:certs', []).find(x => x.code === k) || null;
+    },
     teacherCourses() { return demo.adminRows().filter(x => !!x.instructor_id).map(c => ({ ...c, lessons_count: (c.lessons || []).length })); },
     async teacherStats() {
       const cs = demo.teacherCourses();
@@ -343,6 +363,29 @@ window.KANZ = (function () {
       await c.from('enrollments').insert({ user_id: u.id, course_slug: slug });
     },
     /* ---------- لوحة التحكم (Supabase) ---------- */
+    /* ---------- الشهادات (Supabase) ---------- */
+    async certificate(slug) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return null;
+      const { data, error } = await c.rpc('my_certificate', { p_slug: slug });
+      if (error) return null;
+      const r = Array.isArray(data) ? data[0] : data;
+      return r || null;
+    },
+    async issueCertificate(slug) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول عشان تقدر تاخد شهادتك.');
+      const { data, error } = await c.rpc('issue_certificate', { p_slug: slug });
+      if (error) fail(arError(error.message, error.code));
+      const r = Array.isArray(data) ? data[0] : data;
+      if (!r) fail('مقدرناش نصدر الشهادة. جرب تاني.');
+      return r;
+    },
+    async verifyCertificate(code) {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('verify_certificate', { p_code: String(code || '').trim().toUpperCase() });
+      if (error) return { unavailable: true };
+      const r = Array.isArray(data) ? data[0] : data;
+      return r || null;
+    },
     async isOwner() {
       const c = await loadSupabase();
       const { data, error } = await c.rpc('is_owner');
@@ -540,6 +583,9 @@ window.KANZ = (function () {
     if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول من اللينك اللي وصلك، وبعدها سجّل دخول.';
     if (/rate limit|too many requests/i.test(m)) return 'محاولات كتير في وقت قصير. استنى شوية وجرب تاني.';
     if (/banned|suspended/i.test(msg)) return 'الحساب ده موقوف. كلّم إدارة كنوز لو ده مش صح.';
+    if (/could not find the function|function .* does not exist|pgrst202/i.test(msg + ' ' + String(code || ''))) return 'الشهادات لسه بتتفعّل من إدارة كنوز. جرب تاني بعد شوية.';
+    if (/not_completed/i.test(msg)) return 'الشهادة بتطلع بعد ما تخلص كل دروس الكورس. كمّل الدروس وجرب تاني.';
+    if (/login_required|سجّل دخول/i.test(msg)) return 'سجّل دخول الأول عشان تقدر تاخد شهادتك.';
     if (/invalid login/i.test(m)) return 'الإيميل أو الباسورد غلط.';
     if (/already registered/i.test(m)) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
     if (/password/i.test(m)) return 'الباسورد لازم ٦ حروف أو أرقام على الأقل.';
@@ -569,6 +615,9 @@ window.KANZ = (function () {
     done: (s) => api.done(s),
     complete: (s, i) => api.complete(s, i),
     isOwner: () => api.isOwner(),
+    certificate: (slug) => api.certificate(slug),
+    issueCertificate: (slug) => api.issueCertificate(slug),
+    verifyCertificate: (code) => api.verifyCertificate(code),
     adminStats: () => api.adminStats(),
     adminCourses: () => api.adminCourses(),
     adminCourse: (slug) => api.adminCourse(slug),
