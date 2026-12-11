@@ -368,17 +368,24 @@
       '<button class="btn" onclick="KANZUI.enroll(\'' + slug + '\')">' + (c.price > 0 ? 'اشترك · ' + money(c.price) : 'ابدأ مجانًا') + '</button></div></div>';
     const done = p.done.includes(i);
     const next = i + 1 < c.lessons.length ? i + 1 : null;
+    const note = localStorage.getItem('kanz:note:' + slug + ':' + i) || '';
     return '<div class="fade-in">' +
-      '<div class="screen" style="padding-bottom:0">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/course/' + slug + '\'">' + ic('back') + '</button>' +
-      '<div class="brand-txt"><div class="brand-name" style="font-size:14px">' + esc(c.title) + '</div><div class="brand-sub">الدرس ' + (i + 1) + ' من ' + c.lessons.length + '</div></div></div>') + '</div>' +
+      '<div class="lesson-top"><div class="brand"><button class="icon-btn light" onclick="location.hash=\'#/course/' + slug + '\'">' + ic('back') + '</button>' +
+      '<div class="brand-txt"><div class="brand-name">' + esc(l.t) + '</div><div class="brand-sub">الدرس ' + (i + 1) + ' من ' + c.lessons.length + '</div></div></div>' +
+      (done ? '<span class="done-chip">' + ic('check') + '</span>' : '') + '</div>' +
       '<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&modestbranding=1" title="' + esc(l.t) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>' +
-      '<div class="lesson-body"><div class="meta">' + esc(c.title) + ' · الدرس ' + (i + 1) + ' من ' + c.lessons.length + ' · ' + l.m + ' دقيقة</div>' +
-      '<h1>' + esc(l.t) + '</h1>' +
-      '<p>' + esc(c.desc) + '</p>' +
-      '<button class="btn ' + (done ? 'ghost' : 'green') + '" onclick="KANZUI.complete(\'' + slug + '\',' + i + ')" ' + (done ? 'disabled' : '') + '>' + (done ? 'اتممته ✓' : 'علّم إنك خلصت الدرس') + '</button>' +
-      (next != null ? '<div style="height:10px"></div><button class="btn ghost" onclick="location.hash=\'#/lesson/' + slug + '/' + next + '\'">الدرس اللي بعده ' + ic('back') + '</button>' : '') +
+      '<div class="lesson-body"><h1>' + esc(l.t) + '</h1>' +
+      '<div class="meta">' + esc(c.title) + ' · ' + l.m + ' دقيقة</div>' +
+      '<div class="lesson-tabs"><button class="ltab on" data-p="desc" onclick="KANZUI.lessonTab(this)">الوصف</button>' +
+      '<button class="ltab" data-p="files" onclick="KANZUI.lessonTab(this)">المرفقات</button>' +
+      '<button class="ltab" data-p="notes" onclick="KANZUI.lessonTab(this)">ملاحظاتي</button></div>' +
+      '<div class="lpane" data-p="desc"><p>' + esc(c.desc) + '</p></div>' +
+      '<div class="lpane hide" data-p="files"><div class="empty-sm">مفيش مرفقات على الدرس ده لسه.</div></div>' +
+      '<div class="lpane hide" data-p="notes"><textarea class="note-box" placeholder="اكتب ملاحظاتك على الدرس هنا..." oninput="KANZUI.saveNote(\'' + slug + '\',' + i + ',this.value)">' + esc(note) + '</textarea></div>' +
+      (next != null ? '<button class="btn navy" onclick="location.hash=\'#/lesson/' + slug + '/' + next + '\'">الدرس التالي</button><div style="height:10px"></div>' : '') +
+      '<button class="btn ' + (done ? 'ghost' : 'ghost') + '" onclick="KANZUI.complete(\'' + slug + '\',' + i + ')" ' + (done ? 'disabled' : '') + '>' + (done ? 'اتممته ✓' : 'علّم إنك خلصت الدرس') + '</button>' +
       '<div class="sec"><h2>باقي الدروس</h2><a href="#/course/' + slug + '">الكورس</a></div>' +
-      c.lessons.map((x, j) => '<a class="lesson-item" href="#/lesson/' + slug + '/' + j + '">' +
+      c.lessons.map((x, j) => '<a class="lesson-item' + (j === i ? ' on' : '') + '" href="#/lesson/' + slug + '/' + j + '">' +
         '<span class="num">الدرس ' + (j + 1) + '</span>' +
         '<div class="txt"><b>' + esc(x.t) + '</b><span>' + x.m + ' دقيقة</span></div>' +
         (p.done.includes(j) ? '<div class="state done">' + ic('check') + '</div>' : '<div class="state">' + ic('play') + '</div>') + '</a>').join('') +
@@ -535,6 +542,13 @@
   /* ---------------- actions ---------------- */
   const UI = {
     toast,
+    lessonTab(btn) {
+      const wrap = btn.closest('.lesson-body');
+      if (!wrap) return;
+      wrap.querySelectorAll('.ltab').forEach(b => b.classList.toggle('on', b === btn));
+      wrap.querySelectorAll('.lpane').forEach(p => p.classList.toggle('hide', p.dataset.p !== btn.dataset.p));
+    },
+    saveNote(slug, i, v) { try { localStorage.setItem('kanz:note:' + slug + ':' + i, v); } catch (e) { } },
     togglePw(id, btn) {
       const el = document.getElementById(id);
       if (!el) return;
