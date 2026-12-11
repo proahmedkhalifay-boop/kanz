@@ -1,0 +1,206 @@
+/* كنوز — طبقة البيانات.
+   وضعين: تجربة (localStorage + بيانات data.js) و لايف (Supabase).
+   كل الدوال بترجع Promise عشان الشاشات متفرقش. */
+window.KANZ = (function () {
+  const cfg = window.KANZ_CONFIG || {};
+  const LIVE = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+  const K = { user: 'kanz:user', prog: 'kanz:progress', enr: 'kanz:enroll' };
+  const D = window.KANZ_DATA;
+
+  const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch (e) { return fb; } };
+  const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+  const fail = (m) => { throw new Error(m); };
+
+  /* ---------------- وضع التجربة ---------------- */
+  const demo = {
+    init() {
+      if (!localStorage.getItem(K.prog)) write(K.prog, D.demoProgress);
+      if (!localStorage.getItem(K.enr)) write(K.enr, ['python-from-zero', 'english-basics']);
+      /* وضع التجربة بيدخل بحساب جاهز عشان تقدر تشوف الشاشات على طول.
+         زوّد ?guest في اللينك عشان تشوف شاشة الدخول. */
+      if (!localStorage.getItem(K.user) && location.search.indexOf('guest') === -1) write(K.user, D.demoUser);
+    },
+    user() { return read(K.user, null); },
+    async signUp({ name, email, password }) {
+      if (!name || name.trim().length < 3) fail('اكتب اسمك بالكامل (٣ حروف على الأقل).');
+      if (!/^\S+@\S+\.\S+$/.test(email || '')) fail('الإيميل مش مظبوط. اكتبه بالشكل ده: name@mail.com');
+      if (!password || password.length < 6) fail('الباسورد لازم ٦ حروف أو أرقام على الأقل.');
+      const u = { id: 'demo-' + Date.now(), name: name.trim(), email: email.trim(), created: new Date().toISOString() };
+      write(K.user, u);
+      return u;
+    },
+    async signIn({ email, password }) {
+      const u = read(K.user, null);
+      if (!u) fail('مفيش حساب مسجل على الجهاز ده. اعمل حساب جديد الأول.');
+      if (u.email !== (email || '').trim()) fail('الإيميل ده مش هو اللي سجلت بيه.');
+      if (!password || password.length < 6) fail('الباسورد لازم ٦ حروف أو أرقام على الأقل.');
+      return u;
+    },
+    signOut() { localStorage.removeItem(K.user); },
+    categories() { return D.categories.map(c => ({ ...c, count: D.courses.filter(x => x.cat === c.slug).length || c.count })); },
+    courses(cat) { return D.courses.filter(c => !cat || c.cat === cat); },
+    course(slug) { return D.courses.find(c => c.slug === slug) || null; },
+    enrolls() { return read(K.enr, []); },
+    isEnrolled(slug) { return read(K.enr, []).includes(slug); },
+    enroll(slug) { const e = read(K.enr, []); if (!e.includes(slug)) { e.push(slug); write(K.enr, e); } },
+    done(slug) { return read(K.prog, {})[slug] || []; },
+    complete(slug, idx) { const p = read(K.prog, {}); const a = p[slug] || []; if (!a.includes(idx)) { a.push(idx); p[slug] = a; write(K.prog, p); } }
+  };
+
+  /* ---------------- وضع Supabase ---------------- */
+  let sb = null;
+  const loadSupabase = () => new Promise((res, rej) => {
+    if (sb) return res(sb);
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+    s.onload = () => { sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY); res(sb); };
+    s.onerror = () => rej(new Error('مش قادر أوصل للسيرفر. اتأكد من الإنترنت.'));
+    document.head.appendChild(s);
+  });
+
+  const live = {
+    async init() { await loadSupabase(); },
+    async user() {
+      const c = await loadSupabase();
+      const { data } = await c.auth.getUser();
+      if (!data || !data.user) return null;
+      const meta = data.user.user_metadata || {};
+      return { id: data.user.id, email: data.user.email, name: meta.full_name || (data.user.email || '').split('@')[0] };
+    },
+    async signUp({ name, email, password }) {
+      if (!name || name.trim().length < 3) fail('اكتب اسمك بالكامل (٣ حروف على الأقل).');
+      const c = await loadSupabase();
+      const { data, error } = await c.auth.signUp({ email, password, options: { data: { full_name: name.trim() } } });
+      if (error) fail(arError(error.message));
+      return { id: data.user.id, email, name: name.trim(), needsConfirm: !data.session };
+    },
+    async signIn({ email, password }) {
+      const c = await loadSupabase();
+      const { error } = await c.auth.signInWithPassword({ email, password });
+      if (error) fail(arError(error.message));
+      return await live.user();
+    },
+    async signOut() { const c = await loadSupabase(); await c.auth.signOut(); },
+    async categories() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('categories').select('*, courses(count)').order('sort_order');
+      if (error) fail(arError(error.message, error.code));
+      return (data || []).map(x => ({ slug: x.slug, name: x.name_ar, icon: x.icon, color: x.color,
+        count: (x.courses && x.courses[0] && x.courses[0].count) || 0 }));
+    },
+    async courses(cat) {
+      const c = await loadSupabase();
+      let q = c.from('courses').select('*, lessons(position, title, duration_minutes, youtube_id)').eq('published', true);
+      if (cat) q = q.eq('category_slug', cat);
+      const { data } = await q.order('created_at', { ascending: false });
+      return (data || []).map(x => {
+        const out = mapCourse(x);
+        out.lessons = (x.lessons || []).slice().sort((a, b) => a.position - b.position)
+          .map(l => ({ t: l.title, yt: l.youtube_id, m: l.duration_minutes }));
+        return out;
+      });
+    },
+    async course(slug) {
+      const c = await loadSupabase();
+      const { data } = await c.from('courses').select('*, lessons(*)').eq('slug', slug).eq('published', true).single();
+      if (!data) return null;
+      const out = mapCourse(data);
+      out.lessons = (data.lessons || []).sort((a, b) => a.position - b.position)
+        .map(l => ({ t: l.title, yt: l.youtube_id, m: l.duration_minutes }));
+      return out;
+    },
+    async enrolls() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
+      const { data } = await c.from('enrollments').select('course_slug').eq('user_id', u.id);
+      return (data || []).map(x => x.course_slug);
+    },
+    async isEnrolled(slug) { return (await live.enrolls()).includes(slug); },
+    async enroll(slug) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const { error } = await c.from('enrollments').insert({ user_id: u.id, course_slug: slug });
+      if (error && !/duplicate/i.test(error.message)) fail(arError(error.message));
+    },
+    async done(slug) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
+      const { data } = await c.from('lesson_progress').select('lesson_position').eq('user_id', u.id).eq('course_slug', slug);
+      return (data || []).map(x => x.lesson_position);
+    },
+    async complete(slug, idx) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return;
+      await c.from('lesson_progress').upsert({ user_id: u.id, course_slug: slug, lesson_position: idx, completed_at: new Date().toISOString() }, { onConflict: 'user_id,course_slug,lesson_position' });
+    }
+  };
+
+  const mapCourse = (x) => ({
+    slug: x.slug, cat: x.category_slug || (x.categories && x.categories.slug),
+    title: x.title, desc: x.description, price: x.price_egp || 0,
+    rating: x.rating || 0, students: x.students_count || 0, hours: x.duration_hours || 1, level: x.level || 'مبتدئ',
+    instructor: { name: x.instructor_name, bio: x.instructor_bio, initial: (x.instructor_name || '؟').trim()[0], color: '#8B5CF6' },
+    lessons: []
+  });
+
+  const arError = (m, code) => {
+    if (code === 'PGRST205' || /could not find the table/i.test(m)) return 'قاعدة البيانات لسه مش متظبطة: الجداول مش موجودة. لازم ملف kanz-setup.sql يتشغّل مرة واحدة في Supabase (SQL Editor).';
+    if (code === '42501' || /permission denied for table/i.test(m)) return 'الجداول اتعملت بس لسه محتاجة تصريح الوصول. شغّل ملف kanz-grants.sql مرة واحدة في Supabase (SQL Editor).';
+    if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول من اللينك اللي وصلك، وبعدها سجّل دخول.';
+    if (/rate limit|too many requests/i.test(m)) return 'محاولات كتير في وقت قصير. استنى شوية وجرب تاني.';
+    if (/invalid login/i.test(m)) return 'الإيميل أو الباسورد غلط.';
+    if (/already registered/i.test(m)) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
+    if (/password/i.test(m)) return 'الباسورد لازم ٦ حروف أو أرقام على الأقل.';
+    return 'حصلت مشكلة: ' + m;
+  };
+
+  const api = LIVE ? live : demo;
+  const mode = LIVE ? 'live' : 'demo';
+
+  /* ---------- دوال مشتركة فوق الوضعين ---------- */
+  return {
+    mode,
+    init: () => api.init(),
+    user: () => api.user(),
+    signUp: (d) => api.signUp(d),
+    signIn: (d) => api.signIn(d),
+    signOut: () => api.signOut(),
+    categories: () => api.categories(),
+    courses: (cat) => api.courses(cat),
+    course: (slug) => api.course(slug),
+    enrolls: () => api.enrolls(),
+    isEnrolled: (s) => api.isEnrolled(s),
+    enroll: (s) => api.enroll(s),
+    done: (s) => api.done(s),
+    complete: (s, i) => api.complete(s, i),
+
+    async allCourses() { return await api.courses(); },
+    async latest(n) {
+      const cs = await api.courses();
+      const rows = [];
+      cs.forEach(c => c.lessons.forEach((l, i) => rows.push({ course: c, lesson: l, idx: i })));
+      return rows.slice(0, n || 3);
+    },
+    async progressOf(slug) {
+      const c = await api.course(slug); if (!c) return null;
+      const d = await api.done(slug);
+      const total = c.lessons.length;
+      const nextIdx = Math.min(d.length, total - 1);
+      return { course: c, done: d, total, nextIdx, percent: total ? Math.round((d.length / total) * 100) : 0 };
+    },
+    async continueCourse() {
+      const enr = await api.enrolls();
+      for (const slug of enr) {
+        const p = await this.progressOf(slug);
+        if (p && p.done.length > 0 && p.done.length < p.total) return p;
+      }
+      const first = enr[0];
+      return first ? await this.progressOf(first) : null;
+    },
+    async search(q) {
+      const s = (q || '').trim();
+      if (!s) return { courses: [], lessons: [] };
+      const cs = await api.courses();
+      const courses = cs.filter(c => (c.title + ' ' + (c.desc || '')).includes(s));
+      const lessons = [];
+      cs.forEach(c => c.lessons.forEach((l, i) => { if (l.t.includes(s)) lessons.push({ course: c, lesson: l, idx: i }); }));
+      return { courses, lessons: lessons.slice(0, 12) };
+    }
+  };
+})();
