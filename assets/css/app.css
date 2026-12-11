@@ -481,3 +481,32 @@ body{background:var(--bg);color:var(--ink)}
 .verify-ok svg,.verify-bad svg{width:22px;height:22px;flex:none}
 .verify-ok b,.verify-bad b{display:block;font-size:14px}
 .verify-ok span,.verify-bad span{font-size:12px}
+
+/* ---------- لوحة التحكم على شكل الموكاب ---------- */
+.ahero{background:linear-gradient(150deg,#16233F 0%,#101B32 62%,#0B1220 100%);padding:16px 16px 18px;border-radius:0 0 26px 26px}
+.ahero-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.abrand{display:flex;align-items:center;gap:10px}
+.abrand .appicon{width:38px;height:38px;border-radius:12px}
+.abrand b{display:block;color:#fff;font-family:Amiri,serif;font-size:20px}
+.abrand span{display:block;color:#9BA8C6;font-size:11.5px}
+.astats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.astats div{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:12px 4px;text-align:center}
+.astats b{display:block;color:#fff;font-size:18px;font-weight:800}
+.astats span{font-size:10.5px;color:#9BA8C6}
+.abody{padding:18px 16px 24px}
+.agroup{background:#fff;border-radius:22px;padding:14px;margin-bottom:14px;box-shadow:0 10px 26px rgba(16,27,50,.06)}
+.agroup h3{display:flex;align-items:center;gap:7px;font-size:15px;color:#101B32;margin:0 0 12px;font-family:Amiri,serif}
+.agroup h3 i{width:4px;height:16px;border-radius:3px;background:linear-gradient(180deg,#E9C983,#C99C43);display:block}
+.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.at{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:16px;background:#FBF7EE;text-decoration:none;color:#3A4763}
+.at .ai{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(214,172,85,.16);color:#8A6A22}
+.at .ai svg{width:19px;height:19px}
+.at b{font-size:11.5px;font-weight:700;color:#101B32;text-align:center}
+.at:active{background:#F4EEDF}
+.soon{text-align:center;padding:52px 18px}
+.soon .ic{width:64px;height:64px;border-radius:22px;margin:0 auto 16px;display:grid;place-items:center;background:rgba(214,172,85,.14);color:#8A6A22}
+.soon .ic svg{width:28px;height:28px}
+.soon b{display:block;font-family:Amiri,serif;font-size:21px;color:#101B32;margin-bottom:8px}
+.soon p{font-size:13px;color:#6E7688;line-height:1.9;margin:0}
+.asec{background:#fff;border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 8px 20px rgba(16,27,50,.05)}
+.asec h3{font-size:14px;color:#101B32;margin:0 0 8px}

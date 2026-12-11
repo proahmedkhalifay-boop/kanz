@@ -109,26 +109,52 @@
   const adminErr = (e) => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty" style="padding-top:50px">' + ic('lock') + '<p style="margin:14px 0">' + esc(e.message || 'حصلت مشكلة.') + '</p><button class="btn sm" style="max-width:220px;margin:0 auto" onclick="location.hash=\'#/admin\'">رجوع للوحة التحكم</button></div></div>';
   const coverOf = (slug) => { const c = catBySlug(slug); return '<div class="cover" style="background:linear-gradient(135deg,' + c.color + ',#D6AC55)">' + ic(c.icon) + '</div>'; };
 
+  const adminTile = (href, icon, label) =>
+    '<a class="at" href="' + href + '"><span class="ai">' + ic(icon) + '</span><b>' + label + '</b></a>';
+
+  const adminGroup = (title, tiles) =>
+    '<div class="agroup"><h3><i></i>' + title + '</h3><div class="agrid">' + tiles.join('') + '</div></div>';
+
+  const adminSoon = (title, note) =>
+    '<div class="screen fade-in">' +
+    topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button>' +
+      '<div class="brand-txt"><div class="brand-name">' + title + '</div><div class="brand-sub">لوحة التحكم</div></div></div>') +
+    '<div class="soon"><div class="ic">' + ic('shield') + '</div><b>' + title + '</b><p>' + note + '</p></div></div>' + tabbar('#/admin');
+
   async function viewAdmin() {
     let s = { courses: 0, lessons: 0, students: 0, cats: state.cats.length, today: { students: 0, done: 0, enrolls: 0 } };
     try { s = await KANZ.adminStats(); } catch (e) { }
-    const name = first((state.user && state.user.name) || '');
-    return '<div class="screen fade-in">' +
-      topbar(brandBlock(), '<div class="avatar">' + esc((name[0] || 'أ')) + '<span class="dot"></span></div>') +
-      '<div class="greet" style="padding-bottom:14px"><h1 style="font-size:26px">لوحة التحكم</h1>' +
-      '<p>أهلاً ' + esc(name) + ' <span style="opacity:.45">·</span> <span class="owner-chip">★ مالك المنصة</span></p></div>' +
-      '<div class="stat-row">' + statCell(s.courses, 'كورس', '#247C75') + statCell(s.lessons, 'درس', '#D6AC55') + statCell(s.students, 'طالب', '#247C75') + statCell(s.cats, 'مجال', '#D6AC55') + '</div>' +
-      '<button class="btn" style="padding:13px;font-size:14px;margin-bottom:18px" onclick="location.hash=\'#/admin/course/new\'">' + ic('plus') + ' إضافة كورس جديد</button>' +
-      '<div class="sec"><h2>إدارة المنصة</h2><a href="#/admin/courses">كل الكورسات</a></div>' +
-      '<div class="menu">' +
-      menuRow('#/admin/courses', 'books', 'blue', 'الكورسات والدروس', num(s.courses) + ' كورس · ' + num(s.lessons) + ' درس') +
-      menuRow('#/admin/students', 'users', 'green', 'الطلبة', num(s.students) + ' طالب مسجل') +
-      menuRow('#/admin/categories', 'grid', '', 'المجالات', s.cats + ' مجالات ظاهرة في الرئيسية') +
-      menuRow('#/admin/settings', 'shield', '', 'الصلاحيات والحساب', 'مالك واحد · حماية على مستوى قاعدة البيانات') +
-      '</div>' +
-      '<div class="sec" style="margin-top:16px"><h2>نشاط النهارده</h2></div>' +
+    const name = first((state.user && state.user.name) || 'أ');
+    return '<div class="fade-in"><div class="ahero">' +
+      '<div class="ahero-top"><div class="abrand">' + logo() + '<div><b>لوحة التحكم</b><span>' + esc(name) + ' · مالك المنصة</span></div></div>' +
+      '<span class="owner-chip">★ مالك</span></div>' +
+      '<div class="astats"><div><b>' + num(s.students) + '</b><span>طالب</span></div>' +
+      '<div><b>' + num(s.courses) + '</b><span>كورس</span></div>' +
+      '<div><b>' + num(s.lessons) + '</b><span>درس</span></div>' +
+      '<div><b>' + num(s.cats) + '</b><span>مجال</span></div></div></div>' +
+      '<div class="abody">' +
+      '<button class="btn" style="padding:14px;font-size:14px;margin-bottom:18px" onclick="location.hash=\'#/admin/course/new\'">' + ic('plus') + ' إضافة كورس جديد</button>' +
+      adminGroup('المحتوى', [
+        adminTile('#/admin/courses', 'books', 'الكورسات'),
+        adminTile('#/admin/categories', 'grid', 'التصنيفات'),
+        adminTile('#/admin/lessons', 'play', 'الدروس'),
+        adminTile('#/admin/quizzes', 'quiz', 'الاختبارات')
+      ]) +
+      adminGroup('المستخدمون', [
+        adminTile('#/admin/students', 'users', 'الطلبة'),
+        adminTile('#/admin/instructors', 'user', 'المعلمون'),
+        adminTile('#/admin/applications', 'shield', 'طلبات الانضمام')
+      ]) +
+      adminGroup('النظام والتواصل', [
+        adminTile('#/admin/home', 'home', 'الرئيسية'),
+        adminTile('#/admin/reviews', 'star', 'التقييمات'),
+        adminTile('#/admin/support', 'chat', 'الدعم'),
+        adminTile('#/admin/notifications', 'bell', 'الإشعارات'),
+        adminTile('#/admin/audit', 'books', 'سجل التعديلات'),
+        adminTile('#/admin/settings', 'settings', 'الإعدادات')
+      ]) +
       '<div class="today"><div><b>' + num(s.today.students) + '</b><span>تسجيل جديد</span></div><div><b>' + num(s.today.done) + '</b><span>درس اتكمّل</span></div><div><b>' + num(s.today.enrolls) + '</b><span>اشتراك</span></div></div>' +
-      '</div>' + tabbar('#/admin');
+      '</div></div>' + tabbar('#/admin');
   }
 
   async function viewAdminCourses() {
@@ -220,6 +246,31 @@
       '<div class="form-actions"><button class="btn" onclick="KANZUI.saveLesson(\'' + esc(c.slug) + '\',' + (isNew ? 'true' : 'false') + ',\'' + esc(l.id || '') + '\')">' + (isNew ? 'إضافة الدرس' : 'حفظ التعديلات') + '</button></div>' +
       (isNew ? '' : '<button class="btn ghost2" style="margin-bottom:20px" onclick="KANZUI.delLesson(\'' + esc(c.slug) + '\',\'' + esc(l.id) + '\')">' + ic('trash') + ' حذف الدرس</button>') +
       '</div>';
+  }
+
+  async function viewAdminLessons() {
+    let list;
+    try { list = await KANZ.adminCourses(); } catch (e) { return adminErr(e); }
+    let total = 0;
+    const body = list.map(c => {
+      const rows = (c.lessons || []);
+      total += rows.length;
+      return '<div class="asec"><h3>' + esc(c.title) + '</h3>' +
+        (rows.length ? rows.map((l, i) => '<div class="lrow"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(l.title || l.t || 'درس') + '</b><span>' + (l.duration_minutes || l.m || 0) + ' دقيقة</span></span></div>').join('')
+          : '<div class="empty-sm">مفيش دروس في الكورس ده.</div>') + '</div>';
+    }).join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الدروس</div><div class="brand-sub">' + total + ' درس في ' + list.length + ' كورس</div></div></div>') +
+      (body || '<div class="empty">مفيش دروس لسه.</div>') + '</div>' + tabbar('#/admin');
+  }
+
+  async function viewAdminQuizzes() {
+    const cs = await KANZ.allCourses();
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الاختبارات</div><div class="brand-sub">' + cs.length + ' اختبار</div></div></div>') +
+      cs.map(c => '<div class="lrow"><span class="num">' + ic('quiz') + '</span><span class="txt"><b>' + esc(c.title) + '</b><span>' + quizOf(c.slug).length + ' أسئلة · النجاح من ٦٠٪</span></span></div>').join('') +
+      '<div class="note">تعديل الأسئلة من لوحة التحكم محتاج جدول quizzes وquiz_questions. دلوقتي الأسئلة جوه كود الواجهة (٤ أسئلة للتسويق الرقمي و٣ عامة لأي كورس).</div>' +
+      '</div>' + tabbar('#/admin');
   }
 
   async function viewAdminStudents() {
@@ -624,6 +675,15 @@
           else if (sub === 'students') html = await viewAdminStudents();
           else if (sub === 'categories') html = await viewAdminCategories();
           else if (sub === 'settings') html = viewAdminSettings();
+          else if (sub === 'lessons') html = await viewAdminLessons();
+          else if (sub === 'quizzes') html = await viewAdminQuizzes();
+          else if (sub === 'applications') html = adminSoon('طلبات الانضمام', 'شاشة مراجعة طلبات المعلمين بتحتاج جدول instructor_applications. الجدول والصلاحيات مكتوبين في شيك ليست الهجرة، وبيتشغلوا مرة واحدة.');
+          else if (sub === 'reviews') html = adminSoon('التقييمات', 'مراجعة تقييمات الطلبة وإخفاء اللي مش مناسب بتحتاج جدول reviews. جاهز في شيك ليست الهجرة.');
+          else if (sub === 'support') html = adminSoon('الدعم', 'تذاكر الدعم والرد عليها بتحتاج جدول support_tickets. جاهز في شيك ليست الهجرة.');
+          else if (sub === 'notifications') html = adminSoon('الإشعارات', 'إرسال إشعار للطلبة بتحتاج جدول notifications. جاهز في شيك ليست الهجرة.');
+          else if (sub === 'home') html = adminSoon('الصفحة الرئيسية', 'التحكم في أقسام الصفحة الرئيسية وترتيبها بتحتاج جدول homepage_sections. جاهز في شيك ليست الهجرة.');
+          else if (sub === 'audit') html = adminSoon('سجل التعديلات', 'تسجيل كل عملية على المنصة بتحتاج جدول audit_logs. جاهز في شيك ليست الهجرة.');
+          else if (sub === 'instructors') html = adminSoon('المعلمون', 'إدارة حسابات المعلمين بتحتاج جدول الأدوار الكامل. جاهز في شيك ليست الهجرة.');
           else if (sub === 'course') {
             const slug = decodeURIComponent(parts[2] || '');
             const tail = parts[3] || '';
