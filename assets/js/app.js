@@ -306,7 +306,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v24</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v26</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -800,13 +800,13 @@
     const rows = list.map(c => '<div class="a-course" style="align-items:flex-start">' + coverOf(c.category_slug) +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor_name) + ' · ' + (c.lessons_count || 0) + ' درس</div>' +
-      '<div style="display:flex;gap:8px;margin-top:10px">' +
-      '<button class="btn" style="padding:9px;font-size:12px" onclick="KANZUI.reviewCourse(\'' + esc(c.slug) + '\',\'published\')">موافقة ونشر</button>' +
-      '<button class="btn ghost2" style="padding:9px;font-size:12px;margin:0" onclick="KANZUI.reviewCourse(\'' + esc(c.slug) + '\',\'needs_changes\')">محتاج تعديل</button>' +
+      '<div class="arow">' +
+      '<button class="btn" onclick="KANZUI.reviewCourse(\'' + esc(c.slug) + '\',\'published\')">موافقة ونشر</button>' +
+      '<button class="btn line" onclick="KANZUI.reviewCourse(\'' + esc(c.slug) + '\',\'needs_changes\')">محتاج تعديل</button>' +
       '</div>' +
-      '<div style="display:flex;gap:8px;margin-top:8px">' +
-      '<button class="btn ghost2" style="padding:8px;font-size:11.5px;margin:0" onclick="location.hash=\'#/preview/' + esc(c.slug) + '\'">' + ic('eye') + ' معاينة الكورس</button>' +
-      '<button class="btn ghost2" style="padding:8px;font-size:11.5px;margin:0;color:#B4472C" onclick="KANZUI.deleteCourse(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف</button>' +
+      '<div class="arow">' +
+      '<button class="btn line" onclick="location.hash=\'#/preview/' + esc(c.slug) + '\'">' + ic('eye') + ' معاينة الكورس</button>' +
+      '<button class="btn ghost2" onclick="KANZUI.deleteCourse(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف</button>' +
       '</div></div></div>').join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">كورسات بانتظار الموافقة</div><div class="brand-sub">' + list.length + ' كورس</div></div></div>') +
