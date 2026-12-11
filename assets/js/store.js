@@ -135,8 +135,9 @@ window.KANZ = (function () {
         .upsert({ user_id: u.id, course_slug: slug, lesson_position: idx, completed_at: new Date().toISOString() },
           { onConflict: 'user_id,course_slug,lesson_position' });
       if (error) fail(arError(error.message, error.code));
-      /* أول درس يخلصه في كورس = بيتسجل في كورساته، عشان يظهر في «كورساتي» و«كمّل اللي بدأته» */
-      await c.from('enrollments').upsert({ user_id: u.id, course_slug: slug }, { onConflict: 'user_id,course_slug' });
+      /* أول درس يخلصه في كورس = بيتسجل في كورساته، عشان يظهر في «كورساتي» و«كمّل اللي بدأته».
+         insert مش upsert: الطالب معندوش صلاحية update على جدول الاشتراكات، والتكرار بيترفض بهدوء. */
+      await c.from('enrollments').insert({ user_id: u.id, course_slug: slug });
     }
   };
 
