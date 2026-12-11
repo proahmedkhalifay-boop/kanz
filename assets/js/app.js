@@ -675,7 +675,8 @@
   /* ---------------- المعلمون ---------------- */
   async function teacherOk() {
     if (!state.user) { toast('سجّل دخول الأول'); location.hash = '#/login'; return false; }
-    if (state.owner || state.role === 'teacher') return true;
+    if (state.role === 'teacher') return true;
+    if (state.owner) { toast('إنت مالك المنصة: كورساتك بتتدار من لوحة التحكم'); location.hash = '#/admin'; return false; }
     toast('الصفحة دي للمعلمين بس');
     location.hash = '#/home';
     return false;
