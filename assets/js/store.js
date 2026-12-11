@@ -145,6 +145,46 @@ window.KANZ = (function () {
       write(K.user, { ...u, name: String(name || '').trim() });
       return true;
     },
+    /* ---------- أسئلة الاختبارات (وضع التجربة) ---------- */
+    quiz(slug) { return null; },
+    quizQuestions(slug) {
+      const key = 'kanz:quiz:' + slug;
+      let list = read(key, null);
+      if (!list) {
+        list = [
+          { id: 'dq1', course_slug: slug, position: 1, question: 'إيه أهم حاجة تبدأ بيها الدرس؟', options: ['تحدد هدفك', 'تفتح الفيديو وتقعد', 'تشتري كورس تاني'], correct_index: 0 },
+          { id: 'dq2', course_slug: slug, position: 2, question: 'أفضل طريقة تثبت المعلومة؟', options: ['تسمعها مرة', 'تطبقها بإيدك', 'تقراها بسرعة'], correct_index: 1 },
+          { id: 'dq3', course_slug: slug, position: 3, question: 'لو وقفت في نقطة مش فاهمها؟', options: ['تسيب الكورس', 'تسأل أو تراجع الدرس', 'تكمّل وتنساها'], correct_index: 1 }
+        ];
+        write(key, list);
+      }
+      return list;
+    },
+    async saveQuizQuestion(row, isNew) {
+      const key = 'kanz:quiz:' + row.course_slug;
+      const list = demo.quizQuestions(row.course_slug);
+      if (isNew) {
+        list.push({ ...row, id: 'dq' + Date.now(), position: list.length + 1 });
+      } else {
+        const i = list.findIndex(x => x.id === row.id);
+        if (i > -1) list[i] = { ...list[i], ...row };
+      }
+      write(key, list); return true;
+    },
+    async deleteQuizQuestion(id) {
+      const keys = Object.keys(localStorage).filter(k => k.indexOf('kanz:quiz:') === 0);
+      keys.forEach(k => write(k, read(k, []).filter(x => x.id !== id)));
+      return true;
+    },
+    async moveQuizQuestion(id, dir) {
+      const keys = Object.keys(localStorage).filter(k => k.indexOf('kanz:quiz:') === 0);
+      keys.forEach(k => {
+        const list = read(k, []); const i = list.findIndex(x => x.id === id); const j = i + (dir === 'up' ? -1 : 1);
+        if (i > -1 && j > -1 && j < list.length) { const a = list[i].position; list[i].position = list[j].position; list[j].position = a; list.sort((x, y) => x.position - y.position); write(k, list); }
+      });
+      return true;
+    },
+    async submitQuiz() { return null; },
     /* ---------- الشهادات (وضع التجربة) ---------- */
     async certificate(slug) {
       const u = demo.user(); if (!u) return null;
@@ -381,6 +421,55 @@ window.KANZ = (function () {
       const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
       const { error } = await c.from('profiles').upsert({ id: u.id, full_name: String(name || '').trim() }, { onConflict: 'id' });
       if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    /* ---------- أسئلة الاختبارات والتصحيح (Supabase) ---------- */
+    async quiz(slug) {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('get_quiz', { p_slug: slug });
+      if (error) return null;          /* الدالة مش موجودة = نرجع للأسئلة الجاهزة */
+      return Array.isArray(data) ? data : [];
+    },
+    async submitQuiz(slug, answers) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول عشان محاولتك تتحسب.');
+      const { data, error } = await c.rpc('submit_quiz', { p_slug: slug, p_answers: answers });
+      if (error) fail(arError(error.message, error.code));
+      return data;
+    },
+    async quizQuestions(slug) {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('quiz_questions').select('*').eq('course_slug', slug).order('position', { ascending: true });
+      if (error) fail(arError(error.message, error.code));
+      return data || [];
+    },
+    async saveQuizQuestion(row, isNew) {
+      const c = await loadSupabase();
+      if (isNew) {
+        const { data: last } = await c.from('quiz_questions').select('position').eq('course_slug', row.course_slug).order('position', { ascending: false }).limit(1);
+        const pos = (last && last[0] ? last[0].position : 0) + 1;
+        const { error } = await c.from('quiz_questions').insert({ ...row, position: pos });
+        if (error) fail(arError(error.message, error.code));
+        return true;
+      }
+      const { id, ...rest } = row;
+      const { error } = await c.from('quiz_questions').update(rest).eq('id', id);
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async deleteQuizQuestion(id) {
+      const c = await loadSupabase();
+      const { error } = await c.from('quiz_questions').delete().eq('id', id);
+      if (error) fail(arError(error.message, error.code));
+    },
+    async moveQuizQuestion(id, dir) {
+      const c = await loadSupabase();
+      const { data: one } = await c.from('quiz_questions').select('*').eq('id', id).maybeSingle();
+      if (!one) return false;
+      const { data: all } = await c.from('quiz_questions').select('id, position').eq('course_slug', one.course_slug).order('position', { ascending: true });
+      const i = (all || []).findIndex(x => x.id === id); const j = i + (dir === 'up' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= (all || []).length) return false;
+      await c.from('quiz_questions').update({ position: all[j].position }).eq('id', all[i].id);
+      await c.from('quiz_questions').update({ position: all[i].position }).eq('id', all[j].id);
       return true;
     },
     /* ---------- الشهادات (Supabase) ---------- */
@@ -637,6 +726,12 @@ window.KANZ = (function () {
     complete: (s, i) => api.complete(s, i),
     isOwner: () => api.isOwner(),
     updateName: (n) => api.updateName(n),
+    quiz: (s) => api.quiz(s),
+    submitQuiz: (s, a) => api.submitQuiz(s, a),
+    quizQuestions: (s) => api.quizQuestions(s),
+    saveQuizQuestion: (r, isNew) => api.saveQuizQuestion(r, isNew),
+    deleteQuizQuestion: (id) => api.deleteQuizQuestion(id),
+    moveQuizQuestion: (id, dir) => api.moveQuizQuestion(id, dir),
     certificate: (slug) => api.certificate(slug),
     issueCertificate: (slug) => api.issueCertificate(slug),
     verifyCertificate: (code) => api.verifyCertificate(code),
