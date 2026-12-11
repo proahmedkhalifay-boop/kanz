@@ -462,7 +462,7 @@
       else if (page === 'account') html = await viewAccount();
       else if (page === 'welcome') html = await viewWelcome();
       else if (page === 'admin') {
-        if (!(await adminOk())) { html = await viewHome(); }
+        if (!(await adminOk())) { html = ''; }
         else {
           const sub = parts[1] || '';
           if (!sub) html = await viewAdmin();
