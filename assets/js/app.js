@@ -291,7 +291,9 @@
   async function viewAdminStudents() {
     let list;
     try { list = await KANZ.adminStudents(); } catch (e) { return adminErr(e); }
-    const rows = list.map((u, i) => '<div class="lrow"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(u.full_name || 'بدون اسم') + '</b><span>' + (u.created_at ? new Date(u.created_at).toLocaleDateString('ar-EG') : '') + '</span></span></div>').join('');
+    const rows = list.map((u, i) => '<div class="lrow"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(u.full_name || 'بدون اسم') + '</b><span>' + esc(u.email || '') + (u.created_at ? ' · ' + new Date(u.created_at).toLocaleDateString('ar-EG') : '') + '</span></span>' +
+      (u.id === (state.user && state.user.id) ? '<span class="pill grey">إنت</span>' :
+        '<button class="icon-btn del" title="حذف الحساب" onclick="KANZUI.delUser(\'' + esc(u.id) + '\',\'' + esc((u.full_name || 'الحساب').replace(/'/g, '')) + '\')">' + ic('trash') + '</button>') + '</div>').join('');
     return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الطلبة</div><div class="brand-sub">' + list.length + ' طالب</div></div></div>', spacer) +
       (rows || '<div class="empty-sm">مفيش طلبة مسجلين لسه.</div>') + '</div>';
   }
@@ -345,7 +347,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v32</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v33</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -366,7 +368,7 @@
     const picks = ['python-from-zero', 'english-basics', 'graphic-design-start'].map(s => cs.find(c => c.slug === s)).filter(Boolean);
     return '<div class="screen fade-in">' +
       topbar(brandBlock()) +
-      '<div class="greet"><h1>أهلاً ' + esc(first(state.user ? state.user.name : 'بيك')) + '</h1><p>كمّل من حيث ما وقفت</p></div>' +
+      '<div class="greet"><h1>أهلاً ' + esc(first(state.user ? state.user.name : 'بيك')) + '</h1><p>' + (state.user ? 'كمّل من حيث ما وقفت' : 'اختار كورس وابدأ دلوقتي — كله مجاني') + '</p></div>' +
       '<div class="search"><button class="go" onclick="KANZUI.searchNow()">' + ic('sliders') + '</button>' +
         '<input id="q" placeholder="دور على كورس أو مجال" onkeydown="if(event.key===\'Enter\')KANZUI.searchNow()">' +
         ic('search', 'glass') + '</div>' +
@@ -522,7 +524,8 @@
       '<div class="lpane hide" data-p="notes"><textarea class="note-box" placeholder="اكتب ملاحظاتك على الدرس هنا..." oninput="KANZUI.saveNote(\'' + slug + '\',' + i + ',this.value)">' + esc(note) + '</textarea></div>' +
       (next != null ? '<button class="btn navy" onclick="location.hash=\'' + goL(next) + '\'">الدرس التالي</button><div style="height:10px"></div>' : '') +
       (preview ? '<div class="note">دي معاينة للمالك: الدرس بيتعرض زي ما الطالب هيشوفه بالظبط، ومفيش تقدم بيتسجل.</div>'
-        : '<button class="btn ghost" onclick="KANZUI.complete(\'' + slug + '\',' + i + ')" ' + (done ? 'disabled' : '') + '>' + (done ? 'اتممته ✓' : 'علّم إنك خلصت الدرس') + '</button>') +
+        : (!state.user ? '<a class="btn" href="#/login">سجّل دخول عشان نحفظ تقدمك</a>'
+        : '<button class="btn ghost" onclick="KANZUI.complete(\'' + slug + '\',' + i + ')" ' + (done ? 'disabled' : '') + '>' + (done ? 'اتممته ✓' : 'علّم إنك خلصت الدرس') + '</button>')) +
       '<div class="sec"><h2>باقي الدروس</h2><a href="' + backTo + '">الكورس</a></div>' +
       c.lessons.map((x, j) => '<a class="lesson-item' + (j === i ? ' on' : '') + '" href="' + goL(j) + '">' +
         '<span class="num">الدرس ' + (j + 1) + '</span>' +
@@ -841,7 +844,9 @@
     const rows = list.map(t => '<div class="a-course">' +
       '<div class="cover" style="background:linear-gradient(135deg,#247C75,#D6AC55)">' + ic('user') + '</div>' +
       '<div class="body"><h3>' + esc(t.full_name || 'معلم') + '</h3>' +
-      '<div class="meta">' + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة</div></div></div>').join('');
+      '<div class="meta">' + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة</div></div>' +
+      (t.id === (state.user && state.user.id) ? '<span class="pill grey">إنت</span>' :
+        '<button class="icon-btn del" onclick="KANZUI.delUser(\'' + esc(t.id) + '\',\'' + esc((t.full_name || 'المعلم').replace(/'/g, '')) + '\')">' + ic('trash') + '</button>') + '</div>').join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">المعلمون</div><div class="brand-sub">' + list.length + ' معلم</div></div></div>') +
       (rows || '<div class="empty-sm">مفيش معلمين مسجلين لسه. أي حد يعمل حساب ويختار «معلم» هيظهر هنا.</div>') +
@@ -1112,6 +1117,11 @@
     async rejectRequest(id) {
       const note = prompt('سبب الرفض (هيوصل للمعلم):') || '';
       try { await KANZ.decideRequest(id, 'rejected', note.trim()); toast('اترفض'); render(); } catch (e) { toast(e.message); }
+    },
+    async delUser(id, name) {
+      if (!confirm('هتحذف حساب «' + name + '» وكل بياناته (كورساته واشتراكاته وتقدمه). متأكد؟')) return;
+      try { await KANZ.deleteUser(id); toast('اتحذف الحساب'); render(); }
+      catch (e) { toast(e.message); }
     },
     async deleteCourse(slug) {
       if (!confirm('هتحذف الكورس ودروسه خالص. متأكد؟')) return;

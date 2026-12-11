@@ -94,6 +94,18 @@ window.KANZ = (function () {
       const rows = demo.adminRows(); const c = rows.find(x => x.slug === payload.course_slug);
       if (c) { c.lessons = c.lessons.filter(x => x.id !== payload.id).map((x, i) => ({ ...x, position: i + 1 })); write('kanz:admin', rows); }
     },
+    async deleteUser(id) {
+      const c = await loadSupabase();
+      const { error } = await c.rpc('owner_delete_user', { target: id });
+      if (error) {
+        const m = String(error.message || '');
+        if (/owner_only/.test(m)) fail('الحذف للمالك بس.');
+        if (/cannot_delete_self/.test(m)) fail('مش هينفع تحذف حسابك إنت.');
+        fail(arError(m, error.code));
+      }
+      return true;
+    },
+    async deleteUser() { fail('حذف الحسابات بيشتغل على قاعدة البيانات بس.'); },
     async adminStudents() {
       const now = Date.now();
       return [{ id: 's1', full_name: 'منة محمود', created_at: new Date(now - 3e6).toISOString() },
@@ -551,6 +563,7 @@ window.KANZ = (function () {
     submitCourse: (s) => api.submitCourse(s),
     pendingCourses: () => api.pendingCourses(),
     adminTeachers: () => api.adminTeachers(),
+    deleteUser: (id) => api.deleteUser(id),
     saveCategory: (p, isNew) => api.saveCategory(p, isNew),
     deleteCategory: (s) => api.deleteCategory(s),
     reviewCourse: (s, st, n) => api.reviewCourse(s, st, n),

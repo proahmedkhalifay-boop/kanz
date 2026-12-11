@@ -545,3 +545,5 @@ body{background:var(--bg);color:var(--ink)}
 .iconpick .ipick.on{border-color:#D6AC55;background:rgba(214,172,85,.12);color:#8A6A22}
 .iconpick .cpick{width:34px;height:34px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1.5px var(--line)}
 .iconpick .cpick.on{box-shadow:0 0 0 2.5px #D6AC55}
+.icon-btn.del{width:36px;height:36px;border-radius:12px;color:#B4472C;border-color:rgba(192,86,59,.35);background:#fff}
+.icon-btn.del svg{width:16px;height:16px}
