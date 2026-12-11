@@ -338,13 +338,14 @@
       field('c-sort', 'الترتيب في الرئيسية (الأصغر الأول)', c.sort_order || 0, 'number') +
       '</div>' +
       '<div class="form-actions"><button class="btn" onclick="KANZUI.saveCategory(' + (isNew ? 'true' : 'false') + ')">' + (isNew ? 'إنشاء المجال' : 'حفظ التعديلات') + '</button></div>' +
-      (isNew ? '' : '<button class="btn ghost2" style="margin-bottom:20px" onclick="KANZUI.delCategory(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف المجال</button>') +
+      (isNew ? '' : '<button class="btn ghost2" onclick="KANZUI.delCategory(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف المجال</button>') +
+      '<div style="height:86px"></div>' +
       '</div>' + tabbar('#/admin');
   }
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v29</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v30</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
