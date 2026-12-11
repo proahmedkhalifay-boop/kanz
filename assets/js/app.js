@@ -156,15 +156,9 @@
       ]) +
       adminGroup('المستخدمون', [
         adminTile('#/admin/students', 'users', 'الطلبة'),
-        adminTile('#/admin/instructors', 'user', 'المعلمون'),
-        adminTile('#/admin/applications', 'shield', 'طلبات الانضمام')
+        adminTile('#/admin/instructors', 'user', 'المعلمون')
       ]) +
       adminGroup('النظام والتواصل', [
-        adminTile('#/admin/home', 'home', 'الرئيسية'),
-        adminTile('#/admin/reviews', 'star', 'التقييمات'),
-        adminTile('#/admin/support', 'chat', 'الدعم'),
-        adminTile('#/admin/notifications', 'bell', 'الإشعارات'),
-        adminTile('#/admin/audit', 'books', 'سجل التعديلات'),
         adminTile('#/admin/settings', 'settings', 'الإعدادات')
       ]) +
       '<div class="today"><div><b>' + num(s.today.students) + '</b><span>تسجيل جديد</span></div><div><b>' + num(s.today.done) + '</b><span>درس اتكمّل</span></div><div><b>' + num(s.today.enrolls) + '</b><span>اشتراك</span></div></div>' +
@@ -310,12 +304,18 @@
       rows + '<div class="note">المجالات ثابتة دلوقتي. لو عايز تضيف مجال جديد أو تغيّر اسمه، قوللي وأنا أظبطها.</div></div>';
   }
 
+  function viewAdminVersion() {
+    const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v22</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+  }
+
   function viewAdminSettings() {
     return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الصلاحيات والحساب</div><div class="brand-sub">حساب المالك</div></div></div>', spacer) +
       '<div class="profile"><div class="avatar">' + esc(first((state.user && state.user.name) || 'أ')[0] || 'أ') + '<span class="dot"></span></div>' +
       '<div><b>' + esc((state.user && state.user.name) || '') + '</b><span>' + esc((state.user && state.user.email) || '') + '</span></div></div>' +
       '<div class="menu"><a href="#/account"><span class="ic">' + ic('user') + '</span><span class="row-txt"><b>حسابي</b><div class="sub">بياناتك وتقدمك</div></span><span class="arrow">' + ic('back') + '</span></a></div>' +
       '<div class="note">' + ic('shield') + ' <b>إنت المالك الوحيد للمنصة.</b><br>الصلاحية دي متسجلة في جدول مقفول جوه قاعدة البيانات، ومحدش يقدر يعدّله من التطبيق. أي طالب تاني بيسجل بيدخل كطالب عادي، ولو حاول يفتح صفحات الإدارة قاعدة البيانات نفسها بترفض طلبه.</div>' +
+      viewAdminVersion() +
       '</div>';
   }
 
@@ -752,6 +752,19 @@
       (rows || '<div class="empty-sm">لسه مفيش كورسات.</div>') + '</div>' + tabbar('#/teacher/students');
   }
 
+  async function viewAdminTeachers() {
+    let list;
+    try { list = await KANZ.adminTeachers(); } catch (e) { return adminErr(e); }
+    const rows = list.map(t => '<div class="a-course">' +
+      '<div class="cover" style="background:linear-gradient(135deg,#247C75,#D6AC55)">' + ic('user') + '</div>' +
+      '<div class="body"><h3>' + esc(t.full_name || 'معلم') + '</h3>' +
+      '<div class="meta">' + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة</div></div></div>').join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">المعلمون</div><div class="brand-sub">' + list.length + ' معلم</div></div></div>') +
+      (rows || '<div class="empty-sm">مفيش معلمين مسجلين لسه. أي حد يعمل حساب ويختار «معلم» هيظهر هنا.</div>') +
+      '</div>' + tabbar('#/admin');
+  }
+
   async function viewAdminPending() {
     let list;
     try { list = await KANZ.pendingCourses(); } catch (e) { return adminErr(e); }
@@ -801,13 +814,7 @@
           else if (sub === 'settings') html = viewAdminSettings();
           else if (sub === 'lessons') html = await viewAdminLessons();
           else if (sub === 'quizzes') html = await viewAdminQuizzes();
-          else if (sub === 'applications') html = adminSoon('طلبات الانضمام', 'شاشة مراجعة طلبات المعلمين بتحتاج جدول instructor_applications. الجدول والصلاحيات مكتوبين في شيك ليست الهجرة، وبيتشغلوا مرة واحدة.');
-          else if (sub === 'reviews') html = adminSoon('التقييمات', 'مراجعة تقييمات الطلبة وإخفاء اللي مش مناسب بتحتاج جدول reviews. جاهز في شيك ليست الهجرة.');
-          else if (sub === 'support') html = adminSoon('الدعم', 'تذاكر الدعم والرد عليها بتحتاج جدول support_tickets. جاهز في شيك ليست الهجرة.');
-          else if (sub === 'notifications') html = adminSoon('الإشعارات', 'إرسال إشعار للطلبة بتحتاج جدول notifications. جاهز في شيك ليست الهجرة.');
-          else if (sub === 'home') html = adminSoon('الصفحة الرئيسية', 'التحكم في أقسام الصفحة الرئيسية وترتيبها بتحتاج جدول homepage_sections. جاهز في شيك ليست الهجرة.');
-          else if (sub === 'audit') html = adminSoon('سجل التعديلات', 'تسجيل كل عملية على المنصة بتحتاج جدول audit_logs. جاهز في شيك ليست الهجرة.');
-          else if (sub === 'instructors') html = adminSoon('المعلمون', 'إدارة حسابات المعلمين بتحتاج جدول الأدوار الكامل. جاهز في شيك ليست الهجرة.');
+          else if (sub === 'instructors') html = await viewAdminTeachers();
           else if (sub === 'course') {
             const slug = decodeURIComponent(parts[2] || '');
             const tail = parts[3] || '';

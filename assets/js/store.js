@@ -121,6 +121,7 @@ window.KANZ = (function () {
       if (c) { c.status = 'pending'; c.published = false; write('kanz:admin', rows); }
       return true;
     },
+    async adminTeachers() { return [{ id: 't1', full_name: 'كريم فؤاد', created_at: new Date().toISOString(), courses: demo.adminRows().filter(x => x.instructor_id).length, pending: 1, published: 0 }]; },
     async pendingCourses() {
       return demo.adminRows().filter(x => x.status === 'pending')
         .map(c => ({ ...c, lessons_count: (c.lessons || []).length, instructor_name: c.instructor_name || 'معلم' }));
@@ -362,6 +363,17 @@ window.KANZ = (function () {
       if (error) fail(arError(error.message, error.code));
       return true;
     },
+    async adminTeachers() {
+      const c = await loadSupabase();
+      const { data: ps, error } = await c.from('profiles').select('id, full_name, role, created_at').eq('role', 'teacher').order('created_at', { ascending: false });
+      if (error) fail(arError(error.message, error.code));
+      const { data: cs } = await c.from('courses').select('slug, title, status, instructor_id').not('instructor_id', 'is', null);
+      return (ps || []).map(t => {
+        const mine = (cs || []).filter(x => x.instructor_id === t.id);
+        return { ...t, courses: mine.length, pending: mine.filter(x => x.status === 'pending').length,
+          published: mine.filter(x => x.status === 'published').length };
+      });
+    },
     async pendingCourses() {
       const c = await loadSupabase();
       const { data, error } = await c.from('courses')
@@ -442,6 +454,7 @@ window.KANZ = (function () {
     teacherStats: () => api.teacherStats(),
     submitCourse: (s) => api.submitCourse(s),
     pendingCourses: () => api.pendingCourses(),
+    adminTeachers: () => api.adminTeachers(),
     reviewCourse: (s, st, n) => api.reviewCourse(s, st, n),
 
     async allCourses() { return await api.courses(); },
