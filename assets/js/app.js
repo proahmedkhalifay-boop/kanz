@@ -306,7 +306,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v22</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v23</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -595,7 +595,8 @@
       '<div class="field"><label>الباسورد</label>' +
         '<div class="pw"><input id="f-pass" type="password" placeholder="٦ حروف أو أرقام على الأقل" autocomplete="' + (signup ? 'new-password' : 'current-password') + '">' +
         '<button type="button" class="pw-eye" aria-label="إظهار الباسورد" onclick="KANZUI.togglePw(\'f-pass\',this)">' + ic('eye') + '</button></div></div>' +
-      (signup ? '' : '<div class="forgot"><a href="#/forgot">نسيت كلمة السر؟</a></div>') +
+      (signup ? '' : '<label class="check remember"><input type="checkbox" id="f-remember" checked> تذكرني على الجهاز ده</label>' +
+        '<div class="forgot"><a href="#/forgot">نسيت كلمة السر؟</a></div>') +
       '<div id="auth-err"></div>' +
       '<button class="btn" onclick="KANZUI.auth(\'' + kind + '\')">' + (signup ? 'إنشاء الحساب' : 'دخول') + '</button>' +
       '</form>' +
@@ -916,6 +917,8 @@
       const pass = document.getElementById('f-pass').value;
       const err = document.getElementById('auth-err');
       const role = kind === 'signup' ? (state.signupRole || 'student') : null;
+      const rem = document.getElementById('f-remember');
+      if (rem) KANZ.setRemember(!!rem.checked);
       try {
         const u = kind === 'signup' ? await KANZ.signUp({ name, email, password: pass, role: role }) : await KANZ.signIn({ email, password: pass });
         if (u && u.needsConfirm) {
@@ -1057,6 +1060,9 @@
       state.cats = await KANZ.categories();
       try { state.owner = state.user ? !!(await KANZ.isOwner()) : false; } catch (e) { state.owner = false; }
       try { const pf = state.user ? await KANZ.profile() : null; state.role = (pf && pf.role) || 'student'; } catch (e) { state.role = 'student'; }
+      /* لو شال علامة «تذكرني» المرة اللي فاتت، الجلسة متكملش بعد قفل التطبيق */
+      let remember = '1'; try { remember = localStorage.getItem('kanz:remember') || '1'; } catch (e) { }
+      if (remember === '0' && state.user) { try { await KANZ.signOut(); } catch (e) { } state.user = null; state.owner = false; state.role = 'student'; }
     } catch (e) {
       app.innerHTML = '<div class="screen">' + topbar(brandBlock()) +
         '<div class="empty" style="padding-top:50px">' + ic('lock') +

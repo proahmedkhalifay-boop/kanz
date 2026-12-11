@@ -144,7 +144,14 @@ window.KANZ = (function () {
     if (sb) return res(sb);
     const s = document.createElement('script');
     s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
-    s.onload = () => { sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY); res(sb); };
+    s.onload = () => {
+      let store = window.localStorage;
+      try { if (localStorage.getItem('kanz:remember') === '0') store = window.sessionStorage; } catch (e) { }
+      sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+        auth: { storage: store, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+      res(sb);
+    };
     s.onerror = () => rej(new Error('مش قادر أوصل للسيرفر. اتأكد من الإنترنت.'));
     document.head.appendChild(s);
   });
@@ -153,10 +160,16 @@ window.KANZ = (function () {
     async init() { await loadSupabase(); },
     async user() {
       const c = await loadSupabase();
-      const { data } = await c.auth.getUser();
-      if (!data || !data.user) return null;
-      const meta = data.user.user_metadata || {};
-      return { id: data.user.id, email: data.user.email, name: meta.full_name || (data.user.email || '').split('@')[0] };
+      /* الجلسة المحفوظة على الجهاز أولاً: مش بتحتاج إنترنت، فالشبكة الضعيفة مش بتطلّعه برّه حسابه */
+      let u = null;
+      try { const { data } = await c.auth.getSession(); u = (data && data.session && data.session.user) || null; } catch (e) { }
+      if (!u) { try { const { data } = await c.auth.getUser(); u = (data && data.user) || null; } catch (e) { } }
+      if (!u) return null;
+      const meta = u.user_metadata || {};
+      return { id: u.id, email: u.email, name: meta.full_name || (u.email || '').split('@')[0] };
+    },
+    setRemember(flag) {
+      try { localStorage.setItem('kanz:remember', flag ? '1' : '0'); } catch (e) { }
     },
     async signUp({ name, email, password, role }) {
       if (!name || name.trim().length < 3) fail('اكتب اسمك بالكامل (٣ حروف على الأقل).');
@@ -426,6 +439,7 @@ window.KANZ = (function () {
     mode,
     init: () => api.init(),
     user: () => api.user(),
+    setRemember: (f) => { try { if (api.setRemember) api.setRemember(f); } catch (e) { } },
     signUp: (d) => api.signUp(d),
     signIn: (d) => api.signIn(d),
     signOut: () => api.signOut(),
