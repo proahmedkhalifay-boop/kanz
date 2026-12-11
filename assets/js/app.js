@@ -306,7 +306,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v23</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v24</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -391,12 +391,28 @@
       '</div>' + tabbar('#/courses');
   }
 
-  async function viewCourse(slug) {
-    const c = await KANZ.course(slug);
-    if (!c) return notFound();
-    const p = await KANZ.progressOf(slug);
-    const enrolled = await KANZ.isEnrolled(slug);
+  const mapAdminCourse = (raw) => ({
+    slug: raw.slug, cat: raw.category_slug, title: raw.title, desc: raw.description || '',
+    price: 0, rating: raw.rating || 0, hours: raw.duration_hours || 1, level: raw.level || 'مبتدئ',
+    instructor: { name: raw.instructor_name || 'كنوز', bio: raw.instructor_bio || '', initial: (raw.instructor_name || 'ك').trim()[0], color: '#247C75' },
+    lessons: (raw.lessons || []).slice().sort((a, b) => a.position - b.position)
+      .map(l => ({ t: l.title, yt: l.youtube_id, m: l.duration_minutes }))
+  });
+
+  async function viewCourse(slug, preview) {
+    let c;
+    if (preview) {
+      const raw = await KANZ.adminCourse(slug);
+      if (!raw) return notFound();
+      c = mapAdminCourse(raw);
+    } else {
+      c = await KANZ.course(slug);
+      if (!c) return notFound();
+    }
+    const p = preview ? { done: [], total: c.lessons.length, nextIdx: 0, percent: 0 } : await KANZ.progressOf(slug);
+    const enrolled = preview ? true : await KANZ.isEnrolled(slug);
     const cat = catBySlug(c.cat);
+    const go = (i) => preview ? '#/preview/' + slug + '/' + i : '#/lesson/' + slug + '/' + i;
     const locked = (i) => !unlocked(c, i, enrolled);
     return '<div class="fade-in">' +
       '<div class="hero"><div class="rings"><i style="width:210px;height:210px;top:-40px;left:-60px"></i><i style="width:300px;height:300px;top:-90px;left:-110px"></i></div>' +
@@ -404,7 +420,7 @@
       '<button class="round" onclick="KANZUI.toast(\'الكورس اتحفظ\')">' + ic('bookmark') + '</button></div>' +
       '<div class="hero-brand">' + '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg> كنوز</div>' +
       '<button class="round solid" onclick="location.hash=\'#/category/' + c.cat + '\'">' + ic('back') + '</button></div>' +
-      '<div class="hero-play"><a class="big" href="#/lesson/' + slug + '/' + p.nextIdx + '">' + ic('play') + '</a></div>' +
+      '<div class="hero-play"><a class="big" href="' + go(p.nextIdx) + '">' + ic('play') + '</a></div>' +
       '<div class="hero-chips"><span class="chip">' + c.lessons.length + ' درس</span><span class="chip">' + c.hours + ' ساعات</span><span class="chip">شهادة إتمام</span></div></div>' +
       '<div class="sheet"><div class="top"><span class="pill purple">' + esc(cat.name) + ' · ' + esc(c.level) + '</span>' +
       '<span class="rate">' + c.rating + ' ' + ic('star') + '</span></div>' +
@@ -420,21 +436,32 @@
         const isCur = i === p.nextIdx && !done;
         const lk = locked(i);
         const st = done ? '<div class="state done">' + ic('check') + '</div>' : lk ? '<div class="state">' + ic('lock') + '</div>' : isCur ? '<div class="state play">' + ic('play') + '</div>' : '<div class="state">' + ic('play') + '</div>';
-        return '<a class="lesson-item ' + (isCur ? 'cur' : '') + (lk ? ' locked' : '') + '" href="' + (lk ? 'javascript:KANZUI.toast(\'الدرس ده بعد الاشتراك في الكورس\')' : '#/lesson/' + slug + '/' + i) + '">' +
+        return '<a class="lesson-item ' + (isCur ? 'cur' : '') + (lk ? ' locked' : '') + '" href="' + (lk ? 'javascript:KANZUI.toast(\'الدرس ده بعد الاشتراك في الكورس\')' : go(i)) + '">' +
           '<span class="num">الدرس ' + (i + 1) + '</span>' +
           '<div class="txt"><b>' + esc(l.t) + '</b><span>' + (lk ? 'بعد الاشتراك' : l.m + ' دقيقة') + '</span></div>' + st + '</a>';
       }).join('') + '</div></div></div>' +
-      '<div class="sticky-cta"><button class="btn" onclick="KANZUI.courseCta(\'' + slug + '\',' + p.nextIdx + ')">' +
-      (!enrolled ? (c.price > 0 ? 'اشترك في الكورس · ' + money(c.price) : 'ابدأ الكورس مجانًا') : 'كمّل الدرس') + ' ' + ic('play') + '</button></div>';
+      '<div class="sticky-cta">' + (preview
+        ? '<button class="btn navy" onclick="location.hash=\'#/admin/pending\'">رجوع للمراجعة</button>'
+        : '<button class="btn" onclick="KANZUI.courseCta(\'' + slug + '\',' + p.nextIdx + ')">' +
+          (!enrolled ? (c.price > 0 ? 'اشترك في الكورس · ' + money(c.price) : 'ابدأ الكورس مجانًا') : 'كمّل الدرس') + ' ' + ic('play') + '</button>') + '</div>';
   }
 
-  async function viewLesson(slug, idx) {
-    const c = await KANZ.course(slug);
-    if (!c) return notFound();
+  async function viewLesson(slug, idx, preview) {
+    let c;
+    if (preview) {
+      const raw = await KANZ.adminCourse(slug);
+      if (!raw) return notFound();
+      c = mapAdminCourse(raw);
+    } else {
+      c = await KANZ.course(slug);
+      if (!c) return notFound();
+    }
     const i = Math.max(0, Math.min(idx, c.lessons.length - 1));
     const l = c.lessons[i];
-    const p = await KANZ.progressOf(slug);
-    const enrolled = await KANZ.isEnrolled(slug);
+    const p = preview ? { done: [], total: c.lessons.length, nextIdx: 0, percent: 0 } : await KANZ.progressOf(slug);
+    const enrolled = preview ? true : await KANZ.isEnrolled(slug);
+    const backTo = preview ? '#/preview/' + slug : '#/course/' + slug;
+    const goL = (n) => preview ? '#/preview/' + slug + '/' + n : '#/lesson/' + slug + '/' + n;
     if (!unlocked(c, i, enrolled)) return '<div class="screen fade-in">' + topbar('<button class="icon-btn" onclick="history.back()">' + ic('back') + '</button>') +
       '<div class="empty" style="padding-top:60px">' + ic('lock') + '<p>الدرس ده بعد الاشتراك في الكورس.</p>' +
       '<button class="btn" onclick="KANZUI.enroll(\'' + slug + '\')">' + (c.price > 0 ? 'اشترك · ' + money(c.price) : 'ابدأ مجانًا') + '</button></div></div>';
@@ -442,7 +469,7 @@
     const next = i + 1 < c.lessons.length ? i + 1 : null;
     const note = localStorage.getItem('kanz:note:' + slug + ':' + i) || '';
     return '<div class="fade-in">' +
-      '<div class="lesson-top"><div class="brand"><button class="icon-btn light" onclick="location.hash=\'#/course/' + slug + '\'">' + ic('back') + '</button>' +
+      '<div class="lesson-top"><div class="brand"><button class="icon-btn light" onclick="location.hash=\'' + backTo + '\'">' + ic('back') + '</button>' +
       '<div class="brand-txt"><div class="brand-name">' + esc(l.t) + '</div><div class="brand-sub">الدرس ' + (i + 1) + ' من ' + c.lessons.length + '</div></div></div>' +
       (done ? '<span class="done-chip">' + ic('check') + '</span>' : '') + '</div>' +
       '<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/' + l.yt + '?rel=0&modestbranding=1" title="' + esc(l.t) + '" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>' +
@@ -454,10 +481,11 @@
       '<div class="lpane" data-p="desc"><p>' + esc(c.desc) + '</p></div>' +
       '<div class="lpane hide" data-p="files"><div class="empty-sm">مفيش مرفقات على الدرس ده لسه.</div></div>' +
       '<div class="lpane hide" data-p="notes"><textarea class="note-box" placeholder="اكتب ملاحظاتك على الدرس هنا..." oninput="KANZUI.saveNote(\'' + slug + '\',' + i + ',this.value)">' + esc(note) + '</textarea></div>' +
-      (next != null ? '<button class="btn navy" onclick="location.hash=\'#/lesson/' + slug + '/' + next + '\'">الدرس التالي</button><div style="height:10px"></div>' : '') +
-      '<button class="btn ' + (done ? 'ghost' : 'ghost') + '" onclick="KANZUI.complete(\'' + slug + '\',' + i + ')" ' + (done ? 'disabled' : '') + '>' + (done ? 'اتممته ✓' : 'علّم إنك خلصت الدرس') + '</button>' +
-      '<div class="sec"><h2>باقي الدروس</h2><a href="#/course/' + slug + '">الكورس</a></div>' +
-      c.lessons.map((x, j) => '<a class="lesson-item' + (j === i ? ' on' : '') + '" href="#/lesson/' + slug + '/' + j + '">' +
+      (next != null ? '<button class="btn navy" onclick="location.hash=\'' + goL(next) + '\'">الدرس التالي</button><div style="height:10px"></div>' : '') +
+      (preview ? '<div class="note">دي معاينة للمالك: الدرس بيتعرض زي ما الطالب هيشوفه بالظبط، ومفيش تقدم بيتسجل.</div>'
+        : '<button class="btn ghost" onclick="KANZUI.complete(\'' + slug + '\',' + i + ')" ' + (done ? 'disabled' : '') + '>' + (done ? 'اتممته ✓' : 'علّم إنك خلصت الدرس') + '</button>') +
+      '<div class="sec"><h2>باقي الدروس</h2><a href="' + backTo + '">الكورس</a></div>' +
+      c.lessons.map((x, j) => '<a class="lesson-item' + (j === i ? ' on' : '') + '" href="' + goL(j) + '">' +
         '<span class="num">الدرس ' + (j + 1) + '</span>' +
         '<div class="txt"><b>' + esc(x.t) + '</b><span>' + x.m + ' دقيقة</span></div>' +
         (p.done.includes(j) ? '<div class="state done">' + ic('check') + '</div>' : '<div class="state">' + ic('play') + '</div>') + '</a>').join('') +
@@ -775,6 +803,10 @@
       '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="btn" style="padding:9px;font-size:12px" onclick="KANZUI.reviewCourse(\'' + esc(c.slug) + '\',\'published\')">موافقة ونشر</button>' +
       '<button class="btn ghost2" style="padding:9px;font-size:12px;margin:0" onclick="KANZUI.reviewCourse(\'' + esc(c.slug) + '\',\'needs_changes\')">محتاج تعديل</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '<button class="btn ghost2" style="padding:8px;font-size:11.5px;margin:0" onclick="location.hash=\'#/preview/' + esc(c.slug) + '\'">' + ic('eye') + ' معاينة الكورس</button>' +
+      '<button class="btn ghost2" style="padding:8px;font-size:11.5px;margin:0;color:#B4472C" onclick="KANZUI.deleteCourse(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف</button>' +
       '</div></div></div>').join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">كورسات بانتظار الموافقة</div><div class="brand-sub">' + list.length + ' كورس</div></div></div>') +
@@ -793,6 +825,7 @@
       else if (page === 'category') html = await viewCategory(parts[1] || 'programming');
       else if (page === 'course') html = await viewCourse(parts[1]);
       else if (page === 'lesson') html = await viewLesson(parts[1], parseInt(parts[2] || '0', 10));
+      else if (page === 'preview') html = (parts[2] === undefined) ? await viewCourse(parts[1], true) : await viewLesson(parts[1], parseInt(parts[2] || '0', 10), true);
       else if (page === 'search') html = await viewSearch(decodeURIComponent(parts[1] || ''));
       else if (page === 'login') html = authForm('login');
       else if (page === 'signup') html = authForm('signup');
@@ -942,6 +975,10 @@
     async submitCourse(slug) {
       if (!confirm('تبعت الكورس لإدارة كنوز للمراجعة؟')) return;
       try { await KANZ.submitCourse(slug); toast('اتبعت للمراجعة'); render(); } catch (e) { toast(e.message); }
+    },
+    async deleteCourse(slug) {
+      if (!confirm('هتحذف الكورس ودروسه خالص. متأكد؟')) return;
+      try { await KANZ.deleteCourse(slug); toast('اتحذف'); render(); } catch (e) { toast(e.message); }
     },
     async reviewCourse(slug, status) {
       let note = '';
