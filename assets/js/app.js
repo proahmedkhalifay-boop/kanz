@@ -306,7 +306,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v27</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v28</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -423,13 +423,13 @@
       '<div class="hero-play"><a class="big" href="' + go(p.nextIdx) + '">' + ic('play') + '</a></div>' +
       '<div class="hero-chips"><span class="chip">' + c.lessons.length + ' درس</span><span class="chip">' + c.hours + ' ساعات</span><span class="chip">شهادة إتمام</span></div></div>' +
       '<div class="sheet"><div class="top"><span class="pill purple">' + esc(cat.name) + ' · ' + esc(c.level) + '</span>' +
-      '<span class="rate">' + c.rating + ' ' + ic('star') + '</span></div>' +
+      (c.rating > 0 ? '<span class="rate">' + c.rating + ' ' + ic('star') + '</span>' : '') + '</div>' +
       '<h1>' + esc(c.title) + '</h1>' +
       '<div class="instructor"><div class="avatar sm" style="background:linear-gradient(135deg,' + c.instructor.color + ',#247C75)">' + esc(c.instructor.initial) + '<i class="dot"></i></div>' +
       '<div class="who"><b>' + esc(c.instructor.name) + '</b><span>' + esc(c.instructor.bio) + '</span></div>' +
       '<span class="pill ' + (c.price ? 'paid' : 'free') + '" style="margin-inline-start:auto">' + money(c.price) + '</span></div>' +
-      '<div class="prog"><div class="lbls"><span>' + p.done.length + ' من ' + p.total + ' درس</span><span>تقدمك في الكورس</span></div>' +
-      '<div class="bar"><i style="width:' + p.percent + '%"></i></div></div>' +
+      (preview ? '' : '<div class="prog"><div class="lbls"><span>' + p.done.length + ' من ' + p.total + ' درس</span><span>تقدمك في الكورس</span></div>' +
+      '<div class="bar"><i style="width:' + p.percent + '%"></i></div></div>') +
       '<div class="tabs"><button class="on">الدروس</button><button onclick="KANZUI.toast(\'الاختبارات في المرحلة الجاية\')">الاختبارات</button><button onclick="KANZUI.toast(\'الملفات في المرحلة الجاية\')">الملفات</button></div>' +
       '<div style="padding-top:12px">' + c.lessons.map((l, i) => {
         const done = p.done.includes(i);
