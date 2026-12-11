@@ -94,6 +94,23 @@ window.KANZ = (function () {
       const rows = demo.adminRows(); const c = rows.find(x => x.slug === payload.course_slug);
       if (c) { c.lessons = c.lessons.filter(x => x.id !== payload.id).map((x, i) => ({ ...x, position: i + 1 })); write('kanz:admin', rows); }
     },
+    async suspendUser(id, until) {
+      const c = await loadSupabase();
+      const { error } = await c.rpc('owner_suspend_user', { target: id, until: until });
+      if (error) {
+        const m = String(error.message || '');
+        if (/owner_only/.test(m)) fail('الإيقاف للمالك بس.');
+        if (/cannot_suspend_self/.test(m)) fail('مش هينفع توقف حسابك إنت.');
+        fail(arError(m, error.code));
+      }
+      return true;
+    },
+    async reactivateUser(id) {
+      const c = await loadSupabase();
+      const { error } = await c.rpc('owner_reactivate_user', { target: id });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
     async deleteUser(id) {
       const c = await loadSupabase();
       const { error } = await c.rpc('owner_delete_user', { target: id });
@@ -106,6 +123,8 @@ window.KANZ = (function () {
       return true;
     },
     async deleteUser() { fail('حذف الحسابات بيشتغل على قاعدة البيانات بس.'); },
+    async suspendUser() { fail('الإيقاف بيشتغل على قاعدة البيانات بس.'); },
+    async reactivateUser() { fail('الإيقاف بيشتغل على قاعدة البيانات بس.'); },
     async adminStudents() {
       const now = Date.now();
       return [{ id: 's1', full_name: 'منة محمود', created_at: new Date(now - 3e6).toISOString() },
@@ -402,7 +421,7 @@ window.KANZ = (function () {
     },
     async adminStudents() {
       const c = await loadSupabase();
-      const { data, error } = await c.from('profiles').select('id, full_name, email, role, created_at').order('created_at', { ascending: false }).limit(200);
+      const { data, error } = await c.from('profiles').select('id, full_name, email, role, suspended_until, created_at').order('created_at', { ascending: false }).limit(200);
       if (error) fail(arError(error.message, error.code));
       return data || [];
     },
@@ -436,8 +455,9 @@ window.KANZ = (function () {
     /* ---------- المعلمون ---------- */
     async profile() {
       const c = await loadSupabase(); const u = await live.user(); if (!u) return null;
-      const { data } = await c.from('profiles').select('full_name, role').eq('id', u.id).maybeSingle();
-      return { full_name: (data && data.full_name) || u.name, role: (data && data.role) || 'student' };
+      const { data } = await c.from('profiles').select('full_name, role, suspended_until').eq('id', u.id).maybeSingle();
+      return { full_name: (data && data.full_name) || u.name, role: (data && data.role) || 'student',
+        suspended_until: (data && data.suspended_until) || null };
     },
     async teacherCourses() {
       const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
@@ -464,7 +484,7 @@ window.KANZ = (function () {
     },
     async adminTeachers() {
       const c = await loadSupabase();
-      const { data: ps, error } = await c.from('profiles').select('id, full_name, email, role, created_at').eq('role', 'teacher').order('created_at', { ascending: false });
+      const { data: ps, error } = await c.from('profiles').select('id, full_name, email, role, suspended_until, created_at').eq('role', 'teacher').order('created_at', { ascending: false });
       if (error) fail(arError(error.message, error.code));
       const { data: cs } = await c.from('courses').select('slug, title, status, instructor_id').not('instructor_id', 'is', null);
       return (ps || []).map(t => {
@@ -519,6 +539,7 @@ window.KANZ = (function () {
     if (code === '42501' || /permission denied for table/i.test(m)) return 'الجداول اتعملت بس لسه محتاجة تصريح الوصول. شغّل ملف kanz-grants.sql مرة واحدة في Supabase (SQL Editor).';
     if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول من اللينك اللي وصلك، وبعدها سجّل دخول.';
     if (/rate limit|too many requests/i.test(m)) return 'محاولات كتير في وقت قصير. استنى شوية وجرب تاني.';
+    if (/banned|suspended/i.test(msg)) return 'الحساب ده موقوف. كلّم إدارة كنوز لو ده مش صح.';
     if (/invalid login/i.test(m)) return 'الإيميل أو الباسورد غلط.';
     if (/already registered/i.test(m)) return 'الإيميل ده متسجل قبل كده. جرّب تسجيل الدخول.';
     if (/password/i.test(m)) return 'الباسورد لازم ٦ حروف أو أرقام على الأقل.';
@@ -564,6 +585,8 @@ window.KANZ = (function () {
     pendingCourses: () => api.pendingCourses(),
     adminTeachers: () => api.adminTeachers(),
     deleteUser: (id) => api.deleteUser(id),
+    suspendUser: (id, until) => api.suspendUser(id, until),
+    reactivateUser: (id) => api.reactivateUser(id),
     saveCategory: (p, isNew) => api.saveCategory(p, isNew),
     deleteCategory: (s) => api.deleteCategory(s),
     reviewCourse: (s, st, n) => api.reviewCourse(s, st, n),

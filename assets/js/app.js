@@ -288,12 +288,30 @@
       '</div>' + tabbar('#/admin');
   }
 
+  const suspInfo = (u) => {
+    const d = u.suspended_until ? new Date(u.suspended_until) : null;
+    if (!d || d <= new Date()) return null;
+    return { forever: d.getFullYear() > 2900, date: d.toLocaleDateString('ar-EG') };
+  };
+  const userActions = (u, name) => {
+    const si = suspInfo(u);
+    if (u.id === (state.user && state.user.id)) return '<span class="pill grey">إنت</span>';
+    return '<div style="display:flex;gap:6px;align-items:center">' +
+      (si ? '<button class="btn line" style="width:auto;padding:7px 10px;font-size:11px" onclick="KANZUI.reactivate(\'' + esc(u.id) + '\')">إرجاع</button>'
+          : '<button class="icon-btn" title="إيقاف مؤقت" onclick="KANZUI.suspendSheet(\'' + esc(u.id) + '\',\'' + esc(String(name).replace(/'/g, '')) + '\')">' + ic('lock') + '</button>') +
+      '<button class="icon-btn del" title="حذف الحساب" onclick="KANZUI.delUser(\'' + esc(u.id) + '\',\'' + esc(String(name).replace(/'/g, '')) + '\')">' + ic('trash') + '</button></div>';
+  };
+  const suspPill = (u) => {
+    const si = suspInfo(u);
+    if (!si) return '';
+    return '<span class="pill warn">' + (si.forever ? 'موقوف' : 'موقوف لحد ' + si.date) + '</span>';
+  };
+
   async function viewAdminStudents() {
     let list;
     try { list = await KANZ.adminStudents(); } catch (e) { return adminErr(e); }
-    const rows = list.map((u, i) => '<div class="lrow"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(u.full_name || 'بدون اسم') + '</b><span>' + esc(u.email || '') + (u.created_at ? ' · ' + new Date(u.created_at).toLocaleDateString('ar-EG') : '') + '</span></span>' +
-      (u.id === (state.user && state.user.id) ? '<span class="pill grey">إنت</span>' :
-        '<button class="icon-btn del" title="حذف الحساب" onclick="KANZUI.delUser(\'' + esc(u.id) + '\',\'' + esc((u.full_name || 'الحساب').replace(/'/g, '')) + '\')">' + ic('trash') + '</button>') + '</div>').join('');
+    const rows = list.map((u, i) => '<div class="lrow"><span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(u.full_name || 'بدون اسم') + ' ' + suspPill(u) + '</b><span>' + esc(u.email || '') + (u.created_at ? ' · ' + new Date(u.created_at).toLocaleDateString('ar-EG') : '') + '</span></span>' +
+      userActions(u, u.full_name || 'الحساب') + '</div>').join('');
     return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الطلبة</div><div class="brand-sub">' + list.length + ' طالب</div></div></div>', spacer) +
       (rows || '<div class="empty-sm">مفيش طلبة مسجلين لسه.</div>') + '</div>';
   }
@@ -347,7 +365,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v34</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v35</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -844,9 +862,8 @@
     const rows = list.map(t => '<div class="a-course">' +
       '<div class="cover" style="background:linear-gradient(135deg,#247C75,#D6AC55)">' + ic('user') + '</div>' +
       '<div class="body"><h3>' + esc(t.full_name || 'معلم') + '</h3>' +
-      '<div class="meta">' + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة</div></div>' +
-      (t.id === (state.user && state.user.id) ? '<span class="pill grey">إنت</span>' :
-        '<button class="icon-btn del" onclick="KANZUI.delUser(\'' + esc(t.id) + '\',\'' + esc((t.full_name || 'المعلم').replace(/'/g, '')) + '\')">' + ic('trash') + '</button>') + '</div>').join('');
+      '<div class="meta">' + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة ' + suspPill(t) + '</div></div>' +
+      userActions(t, t.full_name || 'المعلم') + '</div>').join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">المعلمون</div><div class="brand-sub">' + list.length + ' معلم</div></div></div>') +
       (rows || '<div class="empty-sm">مفيش معلمين مسجلين لسه. أي حد يعمل حساب ويختار «معلم» هيظهر هنا.</div>') +
@@ -1118,6 +1135,24 @@
       const note = prompt('سبب الرفض (هيوصل للمعلم):') || '';
       try { await KANZ.decideRequest(id, 'rejected', note.trim()); toast('اترفض'); render(); } catch (e) { toast(e.message); }
     },
+    suspendSheet(id, name) {
+      const opts = [['٢٤ ساعة', '24'], ['٣ أيام', '72'], ['أسبوع', '168'], ['شهر', '720'], ['لحد ما ترجّعه بنفسك', 'forever']];
+      const html = '<div class="modal" id="suspmodal" onclick="if(event.target.id===\'suspmodal\')KANZUI.closeModal()"><div class="card">' +
+        '<h3>إيقاف «' + name + '» مؤقتًا</h3>' +
+        '<p>الحساب مش هيقدر يدخل الموقع طول المدة، وتقدر ترجّعه في أي وقت من نفس الشاشة.</p>' +
+        opts.map(o => '<button class="btn line" style="margin-bottom:8px" onclick="KANZUI.doSuspend(\'' + id + '\',\'' + o[1] + '\')">' + o[0] + '</button>').join('') +
+        '<button class="btn close" onclick="KANZUI.closeModal()">إلغاء</button></div></div>';
+      document.body.insertAdjacentHTML('beforeend', html);
+    },
+    async doSuspend(id, hours) {
+      KANZUI.closeModal();
+      const until = hours === 'forever' ? '2999-12-31T00:00:00Z' : new Date(Date.now() + Number(hours) * 3600e3).toISOString();
+      try { await KANZ.suspendUser(id, until); toast('الحساب اتوقف'); render(); } catch (e) { toast(e.message); }
+    },
+    async reactivate(id) {
+      if (!confirm('ترجّع الحساب يشتغل تاني؟')) return;
+      try { await KANZ.reactivateUser(id); toast('الحساب رجع شغال'); render(); } catch (e) { toast(e.message); }
+    },
     async delUser(id, name) {
       if (!confirm('هتحذف حساب «' + name + '» وكل بياناته (كورساته واشتراكاته وتقدمه). متأكد؟')) return;
       try { await KANZ.deleteUser(id); toast('اتحذف الحساب'); render(); }
@@ -1244,6 +1279,18 @@
       state.cats = await KANZ.categories();
       try { state.owner = state.user ? !!(await KANZ.isOwner()) : false; } catch (e) { state.owner = false; }
       try { const pf = state.user ? await KANZ.profile() : null; state.role = (pf && pf.role) || 'student'; } catch (e) { state.role = 'student'; }
+      if (state.user) {
+        let pf = null;
+        try { pf = await KANZ.profile(); } catch (e) { }
+        if (pf && pf.suspended_until && new Date(pf.suspended_until) > new Date()) {
+          const d = new Date(pf.suspended_until);
+          const txt = d.getFullYear() > 2900 ? 'لحد ما ترجعه إدارة كنوز' : 'لحد ' + d.toLocaleDateString('ar-EG');
+          app.innerHTML = '<div class="screen fade-in"><div class="empty" style="padding-top:70px">' + ic('lock') +
+            '<h2 style="margin:12px 0 6px">حسابك موقوف</h2><p style="color:#6E7688;line-height:1.9">حسابك على كنوز متوقف ' + txt +
+            '. لو ده مش صح كلّم إدارة كنوز.</p><button class="btn sm" style="max-width:200px;margin:18px auto 0" onclick="KANZUI.logout()">خروج</button></div></div>';
+          return;
+        }
+      }
       /* لو شال علامة «تذكرني» المرة اللي فاتت، الجلسة متكملش بعد قفل التطبيق */
       let remember = '1'; try { remember = localStorage.getItem('kanz:remember') || '1'; } catch (e) { }
       if (remember === '0' && state.user) { try { await KANZ.signOut(); } catch (e) { } state.user = null; state.owner = false; state.role = 'student'; }
