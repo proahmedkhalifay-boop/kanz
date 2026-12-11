@@ -145,6 +145,14 @@ window.KANZ = (function () {
       write(K.user, { ...u, name: String(name || '').trim() });
       return true;
     },
+    /* ---------- ملفات الدروس (وضع التجربة) ---------- */
+    async lessonFiles() { return []; },
+    async uploadLessonFile() { fail('رفع الملفات محتاج قاعدة البيانات متوصلة.'); },
+    async deleteLessonFile() { fail('حذف الملفات محتاج قاعدة البيانات متوصلة.'); },
+    async fileLink() { return ''; },
+    /* ---------- ملاحظات الدرس (وضع التجربة) ---------- */
+    async note(slug, i) { try { return localStorage.getItem('kanz:note:' + slug + ':' + i) || ''; } catch (e) { return ''; } },
+    async saveNote(slug, i, body) { try { localStorage.setItem('kanz:note:' + slug + ':' + i, body); return true; } catch (e) { return false; } },
     /* ---------- أسئلة الاختبارات (وضع التجربة) ---------- */
     quiz(slug) { return null; },
     quizQuestions(slug) {
@@ -421,6 +429,51 @@ window.KANZ = (function () {
       const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
       const { error } = await c.from('profiles').upsert({ id: u.id, full_name: String(name || '').trim() }, { onConflict: 'id' });
       if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    /* ---------- ملفات الدروس (Supabase Storage) ---------- */
+    async lessonFiles(slug, pos) {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('lesson_files').select('*').eq('course_slug', slug).eq('lesson_position', pos).order('created_at', { ascending: true });
+      netFail(error);
+      return data || [];
+    },
+    async uploadLessonFile(slug, pos, file) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      if (!file) fail('اختار ملف الأول.');
+      if (file.size > 50 * 1024 * 1024) fail('أقصى حجم للملف ٥٠ ميجا. اضغط الملف أو قسّمه.');
+      const safe = String(file.name).replace(/[^\w.\-]+/g, '_');
+      const path = slug + '/' + pos + '/' + Date.now() + '-' + safe;
+      const up = await c.storage.from('lesson-files').upload(path, file, { upsert: false });
+      if (up.error) fail(arError(up.error.message, up.error.code));
+      const { error } = await c.from('lesson_files').insert({ course_slug: slug, lesson_position: pos, path: path, name: file.name, size: file.size });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async deleteLessonFile(row) {
+      const c = await loadSupabase();
+      await c.storage.from('lesson-files').remove([row.path]);
+      const { error } = await c.from('lesson_files').delete().eq('id', row.id);
+      if (error) fail(arError(error.message, error.code));
+    },
+    async fileLink(path) {
+      const c = await loadSupabase();
+      const { data, error } = await c.storage.from('lesson-files').createSignedUrl(path, 3600);
+      if (error || !data) return '';
+      return data.signedUrl;
+    },
+    /* ---------- ملاحظات الدرس في الحساب (Supabase) ---------- */
+    async note(slug, i) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return '';
+      const { data, error } = await c.from('lesson_notes').select('body').eq('user_id', u.id).eq('course_slug', slug).eq('lesson_position', i).maybeSingle();
+      netFail(error);
+      return (data && data.body) || '';
+    },
+    async saveNote(slug, i, body) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return false;
+      const { error } = await c.from('lesson_notes').upsert({ user_id: u.id, course_slug: slug, lesson_position: i, body: body, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id,course_slug,lesson_position' });
+      if (error) { netFail(error); return false; }
       return true;
     },
     /* ---------- أسئلة الاختبارات والتصحيح (Supabase) ---------- */
@@ -726,6 +779,12 @@ window.KANZ = (function () {
     complete: (s, i) => api.complete(s, i),
     isOwner: () => api.isOwner(),
     updateName: (n) => api.updateName(n),
+    lessonFiles: (s, p) => api.lessonFiles(s, p),
+    uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
+    deleteLessonFile: (r) => api.deleteLessonFile(r),
+    fileLink: (p) => api.fileLink(p),
+    note: (s, i) => api.note(s, i),
+    saveNote: (s, i, b) => api.saveNote(s, i, b),
     quiz: (s) => api.quiz(s),
     submitQuiz: (s, a) => api.submitQuiz(s, a),
     quizQuestions: (s) => api.quizQuestions(s),

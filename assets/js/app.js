@@ -209,6 +209,12 @@
       '</div><div class="sticky-cta"><button class="btn" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/lesson/new\'">' + ic('plus') + ' إضافة درس جديد</button></div>';
   }
 
+  const fileSize = (n) => {
+    const b = Number(n || 0);
+    if (!b) return 'ملف';
+    if (b < 1024 * 1024) return Math.round(b / 1024) + ' كيلو';
+    return (b / (1024 * 1024)).toFixed(1) + ' ميجا';
+  };
   const field = (id, label, val, type, ph, hint) => '<div class="field"><label>' + label + '</label><input id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '" placeholder="' + (ph || '') + '"' + (type === 'number' ? ' inputmode="numeric"' : '') + '>' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
   const selField = (id, label, val, opts) => '<div class="field"><label>' + label + '</label><select id="' + id + '">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
 
@@ -253,6 +259,16 @@
     if (!c) return notFound();
     let l = { title: '', youtube_id: '', duration_minutes: 10, is_free_preview: false, id: '' };
     if (!isNew) { l = (c.lessons || []).find(x => x.id === lessonId) || null; if (!l) return notFound(); }
+    let files = [];
+    if (!isNew) { try { files = await KANZ.lessonFiles(c.slug, l.position); } catch (e) { files = []; } }
+    const filesBlock = isNew ? '' : '<div class="asec"><h3>ملفات الدرس</h3>' +
+      (files.length ? files.map(f => '<div class="lrow"><span class="num">' + ic('download') + '</span>' +
+        '<span class="txt"><b>' + esc(f.name) + '</b><span>' + fileSize(f.size) + '</span></span>' +
+        '<button class="icon-btn del" title="حذف الملف" onclick="KANZUI.delFile(\'' + esc(f.id) + '\',\'' + esc(f.path) + '\')">' + ic('trash') + '</button></div>').join('')
+        : '<div class="empty-sm">مفيش ملفات على الدرس ده.</div>') +
+      '<input type="file" id="f-file" style="margin:10px 0;font-size:12px;width:100%">' +
+      '<button class="btn line" onclick="KANZUI.uploadFile(\'' + esc(c.slug) + '\',' + l.position + ')">' + ic('plus') + ' رفع ملف</button>' +
+      '<div class="note">أقصى حجم للملف ٥٠ ميجا، والمساحة الكلية للمنصة ١ جيجا (الباقة المجانية). ارفع PDF أو صور أو ملفات مضغوطة.</div></div>';
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'' + base + esc(c.slug) + '\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">' + (isNew ? 'درس جديد' : 'تعديل الدرس') + '</div><div class="brand-sub">' + esc(c.title) + '</div></div></div>') +
       '<div class="form-card">' +
@@ -263,6 +279,7 @@
       '</div>' +
       '<div class="form-actions"><button class="btn" onclick="KANZUI.saveLesson(\'' + esc(c.slug) + '\',' + (isNew ? 'true' : 'false') + ',\'' + esc(l.id || '') + '\',\'' + (teacher ? 'teacher' : 'admin') + '\')">' + (isNew ? 'إضافة الدرس' : 'حفظ التعديلات') + '</button></div>' +
       (isNew ? '' : '<button class="btn ghost2" style="margin-bottom:20px" onclick="KANZUI.delLesson(\'' + esc(c.slug) + '\',\'' + esc(l.id) + '\',\'' + (teacher ? 'teacher' : 'admin') + '\')">' + ic('trash') + ' حذف الدرس</button>') +
+      filesBlock +
       '</div>';
   }
 
@@ -399,7 +416,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v40</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v41</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -560,7 +577,11 @@
       '<button class="btn" onclick="KANZUI.enroll(\'' + slug + '\')">' + (c.price > 0 ? 'اشترك · ' + money(c.price) : 'ابدأ مجانًا') + '</button></div></div>';
     const done = p.done.includes(i);
     const next = i + 1 < c.lessons.length ? i + 1 : null;
-    const note = localStorage.getItem('kanz:note:' + slug + ':' + i) || '';
+    let files = [];
+    try { files = await KANZ.lessonFiles(slug, i); } catch (e) { files = []; }
+    let note = '';
+    if (state.user) { try { note = await KANZ.note(slug, i); } catch (e) { note = ''; } }
+    if (!note) { try { note = localStorage.getItem('kanz:note:' + slug + ':' + i) || ''; } catch (e) { } }
     return '<div class="fade-in">' +
       '<div class="lesson-top"><div class="brand"><button class="icon-btn light" onclick="location.hash=\'' + backTo + '\'">' + ic('back') + '</button>' +
       '<div class="brand-txt"><div class="brand-name">' + esc(l.t) + '</div><div class="brand-sub">الدرس ' + (i + 1) + ' من ' + c.lessons.length + '</div></div></div>' +
@@ -572,7 +593,10 @@
       '<button class="ltab" data-p="files" onclick="KANZUI.lessonTab(this)">المرفقات</button>' +
       '<button class="ltab" data-p="notes" onclick="KANZUI.lessonTab(this)">ملاحظاتي</button></div>' +
       '<div class="lpane" data-p="desc"><p>' + esc(c.desc) + '</p></div>' +
-      '<div class="lpane hide" data-p="files"><div class="empty-sm">مفيش مرفقات على الدرس ده لسه.</div></div>' +
+      '<div class="lpane hide" data-p="files">' + (files.length
+        ? files.map(f => '<div class="lrow"><span class="num">' + ic('download') + '</span><span class="txt"><b>' + esc(f.name) + '</b><span>' + fileSize(f.size) + '</span></span>' +
+          '<button class="btn line" style="width:auto;padding:7px 12px;font-size:11px" onclick="KANZUI.openFile(\'' + esc(f.path) + '\')">تحميل</button></div>').join('')
+        : '<div class="empty-sm">مفيش مرفقات على الدرس ده لسه.</div>') + '</div>' +
       '<div class="lpane hide" data-p="notes"><textarea class="note-box" placeholder="اكتب ملاحظاتك على الدرس هنا..." oninput="KANZUI.saveNote(\'' + slug + '\',' + i + ',this.value)">' + esc(note) + '</textarea></div>' +
       (next != null ? '<button class="btn navy" onclick="location.hash=\'' + goL(next) + '\'">الدرس التالي</button><div style="height:10px"></div>' : '') +
       (preview ? '<div class="note">دي معاينة للمالك: الدرس بيتعرض زي ما الطالب هيشوفه بالظبط، ومفيش تقدم بيتسجل.</div>'
@@ -1133,7 +1157,17 @@
       wrap.querySelectorAll('.ltab').forEach(b => b.classList.toggle('on', b === btn));
       wrap.querySelectorAll('.lpane').forEach(p => p.classList.toggle('hide', p.dataset.p !== btn.dataset.p));
     },
-    saveNote(slug, i, v) { try { localStorage.setItem('kanz:note:' + slug + ':' + i, v); } catch (e) { } },
+    saveNote(slug, i, v) {
+      try { localStorage.setItem('kanz:note:' + slug + ':' + i, v); } catch (e) { }
+      if (!state.user) return;
+      clearTimeout(UI._noteT);
+      UI._noteT = setTimeout(async () => {
+        try {
+          const ok = await KANZ.saveNote(slug, i, v);
+          if (!ok) toast('مقدرناش نحفظ الملاحظة في حسابك دلوقتي.');
+        } catch (e) { toast(e.message || 'مقدرناش نحفظ الملاحظة.'); }
+      }, 900);
+    },
     togglePw(id, btn) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -1263,6 +1297,26 @@
         '<button class="btn" onclick="KANZUI.saveQ(\'' + esc(slug) + '\',' + (q ? '\'' + q.id + '\'' : 'null') + ',' + opts.length + ')">حفظ</button>' +
         '<button class="btn ghost2" onclick="KANZUI.closeModal()">إلغاء</button></div></div>';
       document.body.insertAdjacentHTML('beforeend', html);
+    },
+    async uploadFile(slug, pos) {
+      const inp = document.getElementById('f-file');
+      const f = inp && inp.files && inp.files[0];
+      if (!f) return toast('اختار ملف الأول');
+      if (f.size > 50 * 1024 * 1024) return toast('أقصى حجم للملف ٥٠ ميجا');
+      toast('بنرفع الملف...');
+      try { await KANZ.uploadLessonFile(slug, pos, f); toast('الملف اترفع'); render(); }
+      catch (e) { toast(e.message || 'مقدرناش نرفع الملف'); }
+    },
+    async delFile(id, path) {
+      if (!confirm('تحذف الملف ده من الدرس؟')) return;
+      try { await KANZ.deleteLessonFile({ id: id, path: path }); toast('اتحذف'); render(); } catch (e) { toast(e.message); }
+    },
+    async openFile(path) {
+      try {
+        const url = await KANZ.fileLink(path);
+        if (!url) return toast('مقدرناش نفتح الملف دلوقتي.');
+        window.open(url, '_blank');
+      } catch (e) { toast(e.message || 'مقدرناش نفتح الملف.'); }
     },
     async saveQ(slug, id, count) {
       const text = ((document.getElementById('q-text') || {}).value || '').trim();
