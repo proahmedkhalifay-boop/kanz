@@ -170,10 +170,12 @@
     try { list = await KANZ.adminCourses(); } catch (e) { return adminErr(e); }
     const rows = list.map(c => {
       const cat = catBySlug(c.category_slug);
-      return '<a class="a-course" href="#/admin/course/' + esc(c.slug) + '">' + coverOf(c.category_slug) +
+      return '<div class="a-course" style="cursor:pointer" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '\'">' + coverOf(c.category_slug) +
         '<div class="body"><h3>' + esc(c.title) + '</h3>' +
         '<div class="meta">' + esc(cat.name) + ' · ' + (c.lessons_count || 0) + ' درس · ' + money(c.price_egp) + '</div></div>' +
-        '<span class="pill ' + (c.published ? 'free' : 'grey') + '">' + (c.published ? 'منشور' : 'مسودة') + '</span></a>';
+        '<span class="pill ' + (c.published ? 'free' : 'grey') + '">' + (c.published ? 'منشور' : 'مسودة') + '</span>' +
+        '<button class="icon-btn" title="تعديل" onclick="event.stopPropagation();location.hash=\'#/admin/course/' + esc(c.slug) + '/edit\'">' + ic('pencil') + '</button>' +
+        '<button class="icon-btn del" title="حذف الكورس" onclick="event.stopPropagation();KANZUI.deleteCourse(\'' + esc(c.slug) + '\')">' + ic('trash') + '</button></div>';
     }).join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الكورسات</div><div class="brand-sub">' + list.length + ' كورس</div></div></div>',
@@ -370,7 +372,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v37</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v38</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -889,7 +891,7 @@
     const rows = list.map(t => '<div class="a-course">' +
       '<div class="cover" style="background:linear-gradient(135deg,#247C75,#D6AC55)">' + ic('user') + '</div>' +
       '<div class="body"><h3>' + esc(t.full_name || 'معلم') + '</h3>' +
-      '<div class="meta">' + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة ' + suspPill(t) + '</div></div>' +
+      '<div class="meta">' + (t.email ? esc(t.email) + ' · ' : '') + num(t.courses || 0) + ' كورس · ' + num(t.published || 0) + ' منشور · ' + num(t.pending || 0) + ' قيد المراجعة ' + suspPill(t) + '</div></div>' +
       userActions(t, t.full_name || 'المعلم') + '</div>').join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">المعلمون</div><div class="brand-sub">' + list.length + ' معلم</div></div></div>') +
