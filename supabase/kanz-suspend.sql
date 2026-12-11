@@ -20,5 +20,5 @@ revoke all on function public.owner_suspend_user(uuid, timestamptz) from public;
 revoke all on function public.owner_reactivate_user(uuid) from public;
 grant execute on function public.owner_suspend_user(uuid, timestamptz) to authenticated;
 grant execute on function public.owner_reactivate_user(uuid) to authenticated;
-select (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'suspended_until')
-     + (select count(*) from pg_proc where proname in ('owner_suspend_user', 'owner_reactivate_user')) as suspension_ready;
+select case when (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'suspended_until')
+     + (select count(*) from pg_proc where proname in ('owner_suspend_user', 'owner_reactivate_user')) = 3 then 1 else 0 end as suspension_ready;
