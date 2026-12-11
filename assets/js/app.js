@@ -345,7 +345,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v30</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v31</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -794,6 +794,18 @@
       '<span class="txt"><b>' + esc(l.title) + '</b><span>' + l.duration_minutes + ' دقيقة</span></span>' +
       '<span class="edit">' + ic('pencil') + '</span></a>').join('');
     const canSubmit = st === 'draft' || st === 'needs_changes';
+    let reqs = [];
+    try { reqs = (await KANZ.myRequests()).filter(r => r.course_slug === slug); } catch (e) { }
+    const pendReq = reqs.filter(r => r.status === 'pending')[0];
+    const lastReq = reqs[0];
+    const reqCard = pendReq
+      ? '<div class="tcard" style="background:#fff;border-color:var(--line)"><h3><i></i>طلبك عند الإدارة</h3>' +
+        '<div class="tstep"><span class="n">' + (pendReq.kind === 'delete' ? '×' : '✎') + '</span><div>' +
+        (pendReq.kind === 'delete' ? 'طلب حذف الكورس' : 'طلب تعديل بيانات الكورس') +
+        (pendReq.note ? '<br><span style="color:#6E7688">' + esc(pendReq.note) + '</span>' : '') + '</div></div>' +
+        '<div class="tstep"><span class="n">…</span><div>مستني رد إدارة كنوز. الكورس شغال زي ما هو لحد ما ترد.</div></div></div>'
+      : (lastReq ? '<div class="note">آخر طلب: ' + (lastReq.kind === 'delete' ? 'حذف' : 'تعديل') + ' — ' +
+        (lastReq.status === 'approved' ? 'اتوافق عليه' : 'مترفض') + '</div>' : '');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/teacher\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">كورسي</div><div class="brand-sub">' + (c.lessons || []).length + ' درس</div></div></div>',
         '<button class="icon-btn" onclick="location.hash=\'' + base + '/lesson/new\'">' + ic('plus') + '</button>') +
@@ -803,7 +815,10 @@
       (st === 'pending' ? '<div class="note">كورسك عند إدارة كنوز دلوقتي. أول ما يتراجع هتلاقي الرد هنا.</div>' : '') +
       '<div class="acts"><button class="btn" onclick="location.hash=\'' + base + '/edit\'">تعديل بيانات الكورس</button></div>' +
       (canSubmit ? '<div class="acts" style="margin-top:8px"><button class="btn navy" onclick="KANZUI.submitCourse(\'' + esc(c.slug) + '\')">إرسال للمراجعة</button></div>' : '') +
-      '</div>' +
+      (st === 'published' && !pendReq ? '<div class="arow" style="margin-top:9px">' +
+        '<button class="btn line" onclick="KANZUI.askRequest(\'' + esc(c.slug) + '\',\'edit\')">طلب تعديل</button>' +
+        '<button class="btn ghost2" onclick="KANZUI.askRequest(\'' + esc(c.slug) + '\',\'delete\')">طلب حذف</button></div>' : '') +
+      '</div>' + reqCard +
       '<div class="sec"><h2>الدروس</h2><span class="link">' + (c.lessons || []).length + '</span></div>' +
       (lessons || '<div class="empty-sm">مفيش دروس لسه. ضيف أول درس.</div>') +
       '</div><div class="sticky-cta"><button class="btn" onclick="location.hash=\'' + base + '/lesson/new\'">' + ic('plus') + ' إضافة درس جديد</button></div>';
@@ -833,9 +848,29 @@
       '</div>' + tabbar('#/admin');
   }
 
-  async function viewAdminPending() {
-    let list;
-    try { list = await KANZ.pendingCourses(); } catch (e) { return adminErr(e); }
+  async function viewAdminPending(tab) {
+    tab = tab || 'courses';
+    let courses = [], reqs = [];
+    try { courses = await KANZ.pendingCourses(); } catch (e) { return adminErr(e); }
+    try { reqs = await KANZ.pendingRequests(); } catch (e) { reqs = []; }
+    const tabs = '<div class="tabs" style="margin:6px 0 12px">' +
+      '<button class="' + (tab === 'courses' ? 'on' : '') + '" onclick="location.hash=\'#/admin/pending\'">كورسات جديدة (' + courses.length + ')</button>' +
+      '<button class="' + (tab === 'requests' ? 'on' : '') + '" onclick="location.hash=\'#/admin/requests\'">طلبات تعديل وحذف (' + reqs.length + ')</button></div>';
+    if (tab === 'requests') {
+      const rrows = reqs.map(r => '<div class="a-course" style="align-items:flex-start;' + (r.kind === 'delete' ? 'border:1px solid rgba(192,86,59,.35)' : '') + '">' +
+        coverOf('') +
+        '<div class="body"><div style="display:flex;align-items:center;gap:6px"><h3 style="flex:1">' + esc(r.course_title) + '</h3>' +
+        '<span class="pill ' + (r.kind === 'delete' ? 'warn' : 'gold') + '">' + (r.kind === 'delete' ? 'طلب حذف' : 'طلب تعديل') + '</span></div>' +
+        (r.note ? '<div class="meta" style="color:#3B4358">' + esc(r.note) + '</div>' : '') +
+        '<div class="arow">' +
+        '<button class="btn" onclick="KANZUI.approveRequest(\'' + esc(r.id) + '\',\'' + esc(r.kind) + '\',\'' + esc(r.course_slug) + '\')">' + (r.kind === 'delete' ? 'موافقة على الحذف' : 'موافقة على التعديل') + '</button>' +
+        '<button class="btn line" onclick="KANZUI.rejectRequest(\'' + esc(r.id) + '\')">رفض</button>' +
+        '</div></div></div>').join('');
+      return '<div class="screen fade-in">' +
+        topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الموافقات</div><div class="brand-sub">' + reqs.length + ' طلب</div></div></div>') +
+        tabs + (rrows || '<div class="empty-sm">مفيش طلبات تعديل أو حذف مستنية.</div>') + '</div>' + tabbar('#/admin');
+    }
+    const list = courses;
     const rows = list.map(c => '<div class="a-course" style="align-items:flex-start">' + coverOf(c.category_slug) +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor_name) + ' · ' + (c.lessons_count || 0) + ' درس</div>' +
@@ -848,8 +883,8 @@
       '<button class="btn ghost2" onclick="KANZUI.deleteCourse(\'' + esc(c.slug) + '\')">' + ic('trash') + ' حذف</button>' +
       '</div></div></div>').join('');
     return '<div class="screen fade-in">' +
-      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">كورسات بانتظار الموافقة</div><div class="brand-sub">' + list.length + ' كورس</div></div></div>') +
-      (rows || '<div class="empty-sm">مفيش كورسات مستنية موافقة دلوقتي.</div>') + '</div>' + tabbar('#/admin');
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الموافقات</div><div class="brand-sub">' + list.length + ' كورس</div></div></div>') +
+      tabs + (rows || '<div class="empty-sm">مفيش كورسات مستنية موافقة دلوقتي.</div>') + '</div>' + tabbar('#/admin');
   }
 
   /* ---------------- router ---------------- */
@@ -888,7 +923,8 @@
           if (!sub) html = await viewAdmin();
           else if (sub === 'courses') html = await viewAdminCourses();
           else if (sub === 'students') html = await viewAdminStudents();
-          else if (sub === 'pending') html = await viewAdminPending();
+          else if (sub === 'pending') html = await viewAdminPending('courses');
+          else if (sub === 'requests') html = await viewAdminPending('requests');
           else if (sub === 'categories') html = await viewAdminCategories();
           else if (sub === 'category') {
             const slug = decodeURIComponent(parts[2] || '');
@@ -1055,6 +1091,27 @@
       if (!confirm('هتحذف المجال ده؟')) return;
       try { await KANZ.deleteCategory(slug); state.cats = await KANZ.categories(); toast('اتحذف'); location.hash = '#/admin/categories'; }
       catch (e) { toast(e.message); }
+    },
+    async askRequest(slug, kind) {
+      const q = kind === 'delete' ? 'اكتب سبب حذف الكورس (هيوصل لإدارة كنوز):' : 'اكتب التعديل اللي عايزه (هيوصل لإدارة كنوز):';
+      const note = prompt(q) || '';
+      if (!note.trim()) return toast('اكتب السبب الأول');
+      try { await KANZ.requestCourse(slug, kind, note.trim()); toast('طلبك اتبعت لإدارة كنوز'); render(); }
+      catch (e) { toast(e.message); }
+    },
+    async approveRequest(id, kind, slug) {
+      if (kind === 'delete' && !confirm('هتحذف الكورس ودروسه خالص؟')) return;
+      try {
+        if (kind === 'delete') { await KANZ.deleteCourse(slug); }
+        else { await KANZ.reviewCourse(slug, 'draft', null); }
+        await KANZ.decideRequest(id, 'approved');
+        toast(kind === 'delete' ? 'اتوافق على الحذف واتحذف الكورس' : 'اتوافق على التعديل، والمعلم يقدر يعدّل دلوقتي');
+        render();
+      } catch (e) { toast(e.message); }
+    },
+    async rejectRequest(id) {
+      const note = prompt('سبب الرفض (هيوصل للمعلم):') || '';
+      try { await KANZ.decideRequest(id, 'rejected', note.trim()); toast('اترفض'); render(); } catch (e) { toast(e.message); }
     },
     async deleteCourse(slug) {
       if (!confirm('هتحذف الكورس ودروسه خالص. متأكد؟')) return;

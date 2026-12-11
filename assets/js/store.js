@@ -138,6 +138,48 @@ window.KANZ = (function () {
       return demo.adminRows().filter(x => x.status === 'pending')
         .map(c => ({ ...c, lessons_count: (c.lessons || []).length, instructor_name: c.instructor_name || 'معلم' }));
     },
+    async requestCourse(slug, kind, note) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const { error } = await c.from('course_requests').insert({ course_slug: slug, teacher_id: u.id, kind: kind, note: note || null });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async myRequests() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
+      const { data, error } = await c.from('course_requests').select('*').eq('teacher_id', u.id).order('created_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    },
+    async pendingRequests() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('course_requests').select('*, courses(title)').eq('status', 'pending').order('created_at', { ascending: true });
+      if (error) fail(arError(error.message, error.code));
+      return (data || []).map(x => ({ ...x, course_title: (x.courses && x.courses.title) || x.course_slug }));
+    },
+    async decideRequest(id, status, note) {
+      const c = await loadSupabase();
+      const { error } = await c.from('course_requests').update({ status: status, decided_at: new Date().toISOString(), note: note || null }).eq('id', id);
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async requestCourse(slug, kind, note) {
+      const list = read('kanz:requests', []);
+      list.push({ id: 'r' + Date.now(), course_slug: slug, kind: kind, note: note || '', status: 'pending', created_at: new Date().toISOString() });
+      write('kanz:requests', list); return true;
+    },
+    async myRequests() { return read('kanz:requests', []); },
+    async pendingRequests() {
+      const rows = demo.adminRows();
+      return read('kanz:requests', []).filter(r => r.status === 'pending').map(r => {
+        const c = rows.find(x => x.slug === r.course_slug);
+        return { ...r, course_title: c ? c.title : r.course_slug };
+      });
+    },
+    async decideRequest(id, status) {
+      const list = read('kanz:requests', []);
+      const r = list.find(x => x.id === id); if (r) { r.status = status; r.decided_at = new Date().toISOString(); }
+      write('kanz:requests', list); return true;
+    },
     async reviewCourse(slug, status, note) {
       const rows = demo.adminRows(); const c = rows.find(x => x.slug === slug);
       if (c) { c.status = status; c.review_note = note || null; c.published = status === 'published'; write('kanz:admin', rows); }
@@ -504,6 +546,10 @@ window.KANZ = (function () {
     saveCategory: (p, isNew) => api.saveCategory(p, isNew),
     deleteCategory: (s) => api.deleteCategory(s),
     reviewCourse: (s, st, n) => api.reviewCourse(s, st, n),
+    requestCourse: (s, k, n) => api.requestCourse(s, k, n),
+    myRequests: () => api.myRequests(),
+    pendingRequests: () => api.pendingRequests(),
+    decideRequest: (id, st, n) => api.decideRequest(id, st, n),
 
     async allCourses() { return await api.courses(); },
     async latest(n) {
