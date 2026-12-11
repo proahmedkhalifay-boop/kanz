@@ -1,0 +1,18 @@
+{
+  "name": "كنوز — كورسات في كل المجالات",
+  "short_name": "كنوز",
+  "description": "منصة كورسات عربية: برمجة، لغات، تصميم، تسويق، محاسبة، تنمية بشرية، وحرف ومهن.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7FB",
+  "theme_color": "#2563EB",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
