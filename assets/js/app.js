@@ -372,7 +372,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v38</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v39</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1015,7 +1015,13 @@
       else if (page === 'quizzes') html = await viewQuizzes();
       else html = notFound();
     } catch (e) {
-      html = '<div class="screen">' + topbar(brandBlock()) + '<div class="empty">حصلت مشكلة: ' + esc(e.message) + '</div></div>';
+      const msg = (e && e.message) || 'حصلت مشكلة.';
+      const offline = /اتصال|الشبكة/.test(msg);
+      html = '<div class="screen">' + topbar(brandBlock()) +
+        '<div class="empty" style="padding-top:50px">' + ic(offline ? 'globe' : 'lock') +
+        '<p style="margin:14px 0">' + esc(msg) + '</p>' +
+        (offline ? '<button class="btn sm" style="max-width:200px;margin:0 auto" onclick="location.reload()">حاول تاني</button>' : '') +
+        '</div></div>';
     }
     clearTimeout(loadTimer);
     app.innerHTML = html || '';

@@ -266,6 +266,11 @@ window.KANZ = (function () {
     document.head.appendChild(s);
   });
 
+  /* لو الشبكة قطعت، لازم الشاشة تقول للمستخدم كده — مش تعرض صفر كورس كأن المنصة فاضية */
+  const netFail = (error) => {
+    const m = String((error && error.message) || '');
+    if (/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(m)) fail('مفيش اتصال بالإنترنت. اتأكد من الشبكة وجرب تاني.');
+  };
   const live = {
     async init() { await loadSupabase(); },
     async user() {
@@ -324,7 +329,8 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       let q = c.from('courses').select('*, lessons(position, title, duration_minutes, youtube_id)').eq('published', true);
       if (cat) q = q.eq('category_slug', cat);
-      const { data } = await q.order('created_at', { ascending: false });
+      const { data, error } = await q.order('created_at', { ascending: false });
+      netFail(error);
       return (data || []).map(x => {
         const out = mapCourse(x);
         out.lessons = (x.lessons || []).slice().sort((a, b) => a.position - b.position)
@@ -334,7 +340,8 @@ window.KANZ = (function () {
     },
     async course(slug) {
       const c = await loadSupabase();
-      const { data } = await c.from('courses').select('*, lessons(*)').eq('slug', slug).eq('published', true).single();
+      const { data, error } = await c.from('courses').select('*, lessons(*)').eq('slug', slug).eq('published', true).maybeSingle();
+      netFail(error);
       if (!data) return null;
       const out = mapCourse(data);
       out.lessons = (data.lessons || []).sort((a, b) => a.position - b.position)
@@ -343,7 +350,8 @@ window.KANZ = (function () {
     },
     async enrolls() {
       const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
-      const { data } = await c.from('enrollments').select('course_slug').eq('user_id', u.id);
+      const { data, error } = await c.from('enrollments').select('course_slug').eq('user_id', u.id);
+      netFail(error);
       return (data || []).map(x => x.course_slug);
     },
     async isEnrolled(slug) { return (await live.enrolls()).includes(slug); },
@@ -354,7 +362,8 @@ window.KANZ = (function () {
     },
     async done(slug) {
       const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
-      const { data } = await c.from('lesson_progress').select('lesson_position').eq('user_id', u.id).eq('course_slug', slug);
+      const { data, error } = await c.from('lesson_progress').select('lesson_position').eq('user_id', u.id).eq('course_slug', slug);
+      netFail(error);
       return (data || []).map(x => x.lesson_position);
     },
     async complete(slug, idx) {
@@ -408,7 +417,8 @@ window.KANZ = (function () {
       const cnt = async (t, fn) => {
         let q = c.from(t).select('*', { count: 'exact', head: true });
         if (fn) q = fn(q);
-        const { count } = await q;
+        const { count, error } = await q;
+        netFail(error);
         return count || 0;
       };
       const d = new Date(); d.setHours(0, 0, 0, 0); const iso = d.toISOString();
