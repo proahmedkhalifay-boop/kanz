@@ -402,7 +402,7 @@ window.KANZ = (function () {
     },
     async adminStudents() {
       const c = await loadSupabase();
-      const { data, error } = await c.from('profiles').select('id, full_name, created_at').order('created_at', { ascending: false }).limit(100);
+      const { data, error } = await c.from('profiles').select('id, full_name, email, role, created_at').order('created_at', { ascending: false }).limit(200);
       if (error) fail(arError(error.message, error.code));
       return data || [];
     },
@@ -464,7 +464,7 @@ window.KANZ = (function () {
     },
     async adminTeachers() {
       const c = await loadSupabase();
-      const { data: ps, error } = await c.from('profiles').select('id, full_name, role, created_at').eq('role', 'teacher').order('created_at', { ascending: false });
+      const { data: ps, error } = await c.from('profiles').select('id, full_name, email, role, created_at').eq('role', 'teacher').order('created_at', { ascending: false });
       if (error) fail(arError(error.message, error.code));
       const { data: cs } = await c.from('courses').select('slug, title, status, instructor_id').not('instructor_id', 'is', null);
       return (ps || []).map(t => {
