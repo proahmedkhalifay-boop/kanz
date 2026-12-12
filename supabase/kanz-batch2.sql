@@ -69,6 +69,32 @@ $$;
 revoke all on function public.course_ratings() from public;
 grant execute on function public.course_ratings() to anon, authenticated;
 
+-- قايمة تعليقات الكورس بأسماء أصحابها (من غير ما نفتح بيانات الحسابات)
+create or replace function public.course_reviews_public(p_slug text)
+returns table (id uuid, name text, stars int, body text, created_at timestamptz, mine boolean)
+language sql stable security definer set search_path = public as $$
+  select r.id,
+         coalesce(nullif(split_part(coalesce(p.full_name, ''), ' ', 1), ''), 'طالب') as name,
+         r.stars, r.body, r.created_at, (r.user_id = auth.uid()) as mine
+  from public.course_reviews r
+  left join public.profiles p on p.id = r.user_id
+  where r.course_slug = p_slug and r.hidden = false
+  order by r.created_at desc
+  limit 100;
+$$;
+revoke all on function public.course_reviews_public(text) from public;
+grant execute on function public.course_reviews_public(text) to anon, authenticated;
+
+-- تقييمي أنا على الكورس (لو موجود) عشان الفورم يفتح على قيمتي
+create or replace function public.my_review(p_slug text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select to_jsonb(r) from public.course_reviews r
+  where r.course_slug = p_slug and r.user_id = auth.uid()
+  limit 1;
+$$;
+revoke all on function public.my_review(text) from public;
+grant execute on function public.my_review(text) to authenticated;
+
 -- 2) الإشعارات ------------------------------------------------
 create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
@@ -209,5 +235,5 @@ select case when
      and table_name in ('course_reviews','notifications','course_views','coupons')) = 4
   and (select count(*) from information_schema.columns where table_schema='public'
      and table_name='profiles' and column_name in ('bio','avatar_path')) = 2
-  and (select count(*) from pg_proc where proname in ('course_rating','course_ratings','teacher_public','redeem_coupon')) = 4
+  and (select count(*) from pg_proc where proname in ('course_rating','course_ratings','course_reviews_public','my_review','teacher_public','redeem_coupon')) = 6
   then 'تم ✅ — كل حاجة جاهزة' else 'ناقص ⚠️ — شغّل الملف تاني' end as batch2_ready;
