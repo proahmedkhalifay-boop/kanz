@@ -552,7 +552,16 @@ window.KANZ = (function () {
       if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) fail('اختار صورة JPG أو PNG أو WEBP.');
       if (file.size > 5 * 1024 * 1024) fail('أقصى حجم للصورة ٥ ميجا. صغّرها وجرب تاني.');
       const safe = String(file.name || 'avatar.jpg').replace(/[^\w.\-]+/g, '_');
-      const path = 'avatars/' + u.id + '/' + Date.now() + '-' + safe;
+      /* صلاحية الرفع مربوطة بفولدر كورس بيقدر المستخدم يعدله؛ المالك مسموح له بأي فولدر،
+         والمعلم بنحط صورته جوه فولدر أول كورس ليه. */
+      let seg = 'avatars/' + u.id;
+      if (!(await live.isOwner())) {
+        const { data: mine } = await c.from('courses').select('slug').eq('instructor_id', u.id).limit(1);
+        const slug = (mine && mine[0] && mine[0].slug) || '';
+        if (!slug) fail('لازم يكون عندك كورس الأول عشان ترفع صورة.');
+        seg = slug + '/avatar';
+      }
+      const path = seg + '/' + Date.now() + '-' + safe;
       const up = await c.storage.from('lesson-files').upload(path, file, { upsert: false, contentType: file.type });
       if (up.error) fail(arError(up.error.message, up.error.code));
       const { error } = await c.from('profiles').upsert({ id: u.id, avatar_path: path }, { onConflict: 'id' });

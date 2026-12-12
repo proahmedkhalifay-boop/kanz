@@ -584,7 +584,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v59</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v60</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1078,6 +1078,7 @@
       '<div><b>' + num(s.students) + '</b><span>طالب</span></div></div></div>' +
       '<div class="abody">' +
       '<button class="btn" style="padding:14px;font-size:14px;margin-bottom:16px" onclick="location.hash=\'#/teacher/course/new\'">' + ic('plus') + ' أضف كورس جديد</button>' +
+      await teacherProfileSection() +
       '<div class="sec"><h2>كورساتي</h2><span class="link">' + num(list.length) + '</span></div>' +
       (rows || '<div class="empty-sm">مفيش كورسات لسه. ابدأ بأول كورس.</div>') +
       '<div class="tcard"><h3><i></i>الكورس بيظهر للطلبة إزاي</h3>' +
