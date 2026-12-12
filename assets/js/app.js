@@ -379,7 +379,7 @@
       '<div class="asec"><h3>هيحصل إيه</h3>' +
       '<p style="font-size:12.5px;line-height:1.9;color:#3A4256">' +
       '• ' + (plan.courses || []).length + ' كورس: اسم المدرب الحقيقي + نبذة، ودروسهم بتتبدل بدروس عربية مرخّصة CC BY (' + totalLessons + ' درس).<br>' +
-      '• ' + (plan.remove || []).length + ' كورس بيتشالوا خلاص من المنصة: ' + gone + '</p>' +
+      '• ' + (plan.remove || []).length + ' كورس بيتشالوا خلاص من المنصة:</p><div style="margin:-4px 0 8px">' + gone + '</div>' +
       '<div class="note">ده بيستخدم حسابك إنت وصلاحياتك، ونفس الكتابة اللي لوحة التحكم بتعملها. مفيش حاجة بتتمسح غير دروس الكورسات اللي بتتحدث والكورسين اللي تحت.</div></div>' +
       rows +
       '<div class="form-actions"><button class="btn" id="refresh-btn" onclick="KANZUI.runRefresh()">ابدأ التحديث</button></div>' +
@@ -445,7 +445,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v46</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v47</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
