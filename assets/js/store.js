@@ -386,8 +386,13 @@ window.KANZ = (function () {
     /* ---------- لوحة التحكم (Supabase) ---------- */
     async updateName(name) {
       const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
-      const { error } = await c.from('profiles').upsert({ id: u.id, full_name: String(name || '').trim() }, { onConflict: 'id' });
+      const n = String(name || '').trim();
+      if (n.length < 3) fail('اكتب اسمك بالكامل (٣ حروف على الأقل).');
+      const { error } = await c.from('profiles').upsert({ id: u.id, full_name: n }, { onConflict: 'id' });
       if (error) fail(arError(error.message, error.code));
+      /* الاسم اللي بيتعرض في التطبيق جاي من بيانات الحساب نفسها، فلازم يتحدّث هنا كمان
+         وإلا الشاشة تفضل بتقول الاسم القديم بعد ما تحفظ. */
+      try { await c.auth.updateUser({ data: { full_name: n } }); } catch (e) { }
       return true;
     },
     /* ---------- تحديث المحتوى بضغطة واحدة (للمالك) ---------- */
