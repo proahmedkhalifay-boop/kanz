@@ -470,7 +470,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v54</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v55</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -506,15 +506,8 @@
         '<div class="row"><div class="playbtn">' + ic('play') + '</div>' +
         '<div class="bar"><i style="width:' + cont.percent + '%"></i></div>' +
         '<div class="cnt">' + cont.done.length + ' من ' + cont.total + '</div></div></a>' : '') +
-      '<div class="sec"><h2>أحدث الدروس</h2><a href="#/courses">الكل</a></div>' +
-      picks.map(c => {
-        const l = c.lessons[0];
-        if (!l) return '';
-        return '<a class="lesson-row" href="#/lesson/' + c.slug + '/0">' +
-          '<div class="thumb ' + (c.price ? 'alt' : '') + '">' + ic('play') + '</div>' +
-          '<div class="txt"><b>' + esc(l.t) + '</b><span>' + esc(c.instructor.name) + ' · ' + l.m + ' دقيقة</span></div>' +
-          '<span class="pill ' + (c.price ? 'paid' : 'free') + '">' + money(c.price) + '</span></a>';
-      }).join('') +
+      '<div class="sec"><h2>كورسات تبدأ بيها</h2><a href="#/courses">الكل</a></div>' +
+      (picks.length ? picks.map(courseCard).join('') : '<div class="empty">مفيش كورسات لسه.</div>') +
       '</div>' + tabbar('#/home');
   }
 
