@@ -626,7 +626,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v70</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v71</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1785,9 +1785,11 @@
     },
     async courseCta(slug, nextIdx) {
       try {
-        const c = await KANZ.course(slug);
         const enrolled = await KANZ.isEnrolled(slug);
-        if (!enrolled && c && c.price > 0) return UI.enroll(slug);
+        /* كل الكورسات مجانية دلوقتي، فبدء الكورس لازم يسجل الاشتراك كمان.
+           قبل كده كان بيفتح الدرس من غير ما يسجل، فالطالب مكنش بيظهر في «كورساتي»
+           وميقدرش يقيّم الكورس. */
+        if (!enrolled) await KANZ.enroll(slug);
         location.hash = '#/lesson/' + slug + '/' + nextIdx;
       } catch (e) { toast(e.message || 'مقدرناش نفتح الدرس. جرب تاني.'); }
     },
