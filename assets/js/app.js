@@ -42,6 +42,11 @@
     board: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/><path d="M7 11l2.5-3 2 2L15 7"/>'
   };
   const ic = (n, cls) => '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (P[n] || '') + '</svg>';
+  /* أسهم ترتيب الدروس — بتظهر في قايمة الدروس للمالك وللمعلم */
+  const mvBtns = (slug, id, i, total, teacher) => {
+    const a = (dir, label) => '<button class="icon-btn" title="' + label + '" onclick="event.preventDefault();event.stopPropagation();KANZUI.moveLesson(\'' + esc(slug) + '\',\'' + esc(id) + '\',\'' + dir + '\')" style="font-size:15px;line-height:1"' + (dir === 'up' ? (i === 0 ? ' disabled' : '') : (i === total - 1 ? ' disabled' : '')) + '>' + (dir === 'up' ? '↑' : '↓') + '</button>';
+    return '<span style="display:inline-flex;gap:2px">' + a('up', 'طلّعه فوق') + a('down', 'نزّله تحت') + '</span>';
+  };
   const logo = () => '<div class="appicon"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg></div>';
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -190,10 +195,11 @@
     try { c = await KANZ.adminCourse(slug); } catch (e) { return adminErr(e); }
     if (!c) return notFound();
     const cat = catBySlug(c.category_slug);
-    const lessons = (c.lessons || []).map(l =>
+    const lessons = (c.lessons || []).slice().sort((a, b) => a.position - b.position).map((l, i, arr) =>
       '<a class="lrow" href="#/admin/course/' + esc(c.slug) + '/lesson/' + esc(l.id) + '">' +
       '<span class="num">' + l.position + '</span>' +
       '<span class="txt"><b>' + esc(l.title) + '</b><span>' + l.duration_minutes + ' دقيقة' + (l.is_free_preview ? ' · معاينة مجانية' : '') + '</span></span>' +
+      mvBtns(c.slug, l.id, i, arr.length, false) +
       '<span class="edit">' + ic('pencil') + '</span></a>').join('');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin/courses\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">إدارة الكورس</div><div class="brand-sub">' + (c.lessons || []).length + ' درس</div></div></div>',
@@ -295,6 +301,7 @@
         '<button class="icon-btn" title="إضافة درس" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/lesson/new\'">' + ic('plus') + '</button></div>' +
         (rows.length ? rows.map((l, i) => '<div class="lrow" style="cursor:pointer" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/lesson/' + esc(l.id) + '\'">' +
           '<span class="num">' + (i + 1) + '</span><span class="txt"><b>' + esc(l.title || l.t || 'درس') + '</b><span>' + (l.duration_minutes || l.m || 0) + ' دقيقة</span></span>' +
+          mvBtns(c.slug, l.id, i, rows.length, false) +
           '<span class="edit">' + ic('pencil') + '</span>' +
           '<button class="icon-btn del" title="حذف الدرس" onclick="event.stopPropagation();KANZUI.delLesson(\'' + esc(c.slug) + '\',\'' + esc(l.id) + '\',\'admin\')">' + ic('trash') + '</button></div>').join('')
           : '<div class="empty-sm">مفيش دروس في الكورس ده لسه — دوس + وضيف أول درس.</div>') + '</div>';
@@ -445,7 +452,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v50</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v51</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -959,10 +966,11 @@
     if (!c) return notFound();
     const st = c.status || (c.published ? 'published' : 'draft');
     const base = '#/teacher/course/' + esc(c.slug);
-    const lessons = (c.lessons || []).map(l =>
+    const lessons = (c.lessons || []).slice().sort((a, b) => a.position - b.position).map((l, i, arr) =>
       '<a class="lrow" href="' + base + '/lesson/' + esc(l.id) + '">' +
       '<span class="num">' + l.position + '</span>' +
       '<span class="txt"><b>' + esc(l.title) + '</b><span>' + l.duration_minutes + ' دقيقة</span></span>' +
+      mvBtns(c.slug, l.id, i, arr.length, true) +
       '<span class="edit">' + ic('pencil') + '</span></a>').join('');
     const canSubmit = st === 'draft' || st === 'needs_changes';
     let reqs = [];
@@ -1400,6 +1408,10 @@
     },
     async moveQ(id, dir) {
       try { await KANZ.moveQuizQuestion(id, dir); render(); } catch (e) { toast(e.message); }
+    },
+    async moveLesson(slug, id, dir) {
+      try { const ok = await KANZ.moveLesson(slug, id, dir); if (ok === false) return; render(); }
+      catch (e) { toast(e.message || 'مقدرناش نرتّب الدرس'); }
     },
     nameSheet() {
       const cur = (state.user && state.user.name) || '';

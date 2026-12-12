@@ -157,6 +157,16 @@ window.KANZ = (function () {
       keys.forEach(k => write(k, read(k, []).filter(x => x.id !== id)));
       return true;
     },
+    async moveLesson(courseSlug, lessonId, dir) {
+      const c = (D.courses || []).find(x => x.slug === courseSlug);
+      if (!c || !c.lessons) return false;
+      const list = c.lessons.slice().sort((a, b) => a.position - b.position);
+      const i = list.findIndex(x => x.id === lessonId); const j = i + (dir === 'up' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= list.length) return false;
+      const a = list[i].position; list[i].position = list[j].position; list[j].position = a;
+      c.lessons = list.sort((x, y) => x.position - y.position);
+      return true;
+    },
     async moveQuizQuestion(id, dir) {
       const keys = Object.keys(localStorage).filter(k => k.indexOf('kanz:quiz:') === 0);
       keys.forEach(k => {
@@ -492,6 +502,23 @@ window.KANZ = (function () {
       const { error } = await c.from('quiz_questions').delete().eq('id', id);
       if (error) fail(arError(error.message, error.code));
     },
+    async moveLesson(courseSlug, lessonId, dir) {
+      const c = await loadSupabase();
+      const { data: course } = await c.from('courses').select('id').eq('slug', courseSlug).maybeSingle();
+      if (!course) fail('الكورس مش موجود.');
+      const { data: all, error } = await c.from('lessons').select('id, position').eq('course_id', course.id).order('position', { ascending: true });
+      if (error) fail(arError(error.message, error.code));
+      const i = (all || []).findIndex(x => x.id === lessonId); const j = i + (dir === 'up' ? -1 : 1);
+      if (i < 0 || j < 0 || j >= (all || []).length) return false;
+      /* position فريد لكل كورس، فبننقل الأول لمكان مؤقت سالب قبل التبديل */
+      const r1 = await c.from('lessons').update({ position: -(1000 + j) }).eq('id', all[i].id);
+      if (r1.error) fail(arError(r1.error.message, r1.error.code));
+      const r2 = await c.from('lessons').update({ position: all[i].position }).eq('id', all[j].id);
+      if (r2.error) fail(arError(r2.error.message, r2.error.code));
+      const r3 = await c.from('lessons').update({ position: all[j].position }).eq('id', all[i].id);
+      if (r3.error) fail(arError(r3.error.message, r3.error.code));
+      return true;
+    },
     async moveQuizQuestion(id, dir) {
       const c = await loadSupabase();
       const { data: one } = await c.from('quiz_questions').select('*').eq('id', id).maybeSingle();
@@ -777,6 +804,7 @@ window.KANZ = (function () {
     if (code === 'PGRST205' || /could not find the table/i.test(m)) return 'قاعدة البيانات لسه مش متظبطة: الجداول مش موجودة. لازم ملف kanz-setup.sql يتشغّل مرة واحدة في Supabase (SQL Editor).';
     if (/publish_owner_only/i.test(m)) return 'نشر الكورس من صلاحيات إدارة كنوز.';
     if (/row-level security/i.test(m)) return 'الحساب ده مش مسموح له يعمل التعديل ده.';
+    if (/permission denied for function/i.test(m)) return 'سجّل دخول بحسابك الأول، وبعدها جرّب تاني.';
     if (code === '42501' || /permission denied for table/i.test(m)) return 'الجداول اتعملت بس لسه محتاجة تصريح الوصول. شغّل ملف kanz-grants.sql مرة واحدة في Supabase (SQL Editor).';
     if (/email not confirmed/i.test(m)) return 'لازم تأكد إيميلك الأول من اللينك اللي وصلك، وبعدها سجّل دخول.';
     if (/rate limit|too many requests/i.test(m)) return 'محاولات كتير في وقت قصير. استنى شوية وجرب تاني.';
@@ -837,6 +865,7 @@ window.KANZ = (function () {
     deleteCourse: (slug) => api.deleteCourse(slug),
     saveLesson: (p, isNew) => api.saveLesson(p, isNew),
     deleteLesson: (p) => api.deleteLesson(p),
+    moveLesson: (s, id, dir) => api.moveLesson(s, id, dir),
     adminStudents: () => api.adminStudents(),
     adminCategories: () => api.adminCategories(),
     profile: () => api.profile(),
