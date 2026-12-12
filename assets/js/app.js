@@ -584,7 +584,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v60</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v61</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -901,9 +901,33 @@
       '<h3 class="cert-course">' + esc(title) + '</h3>' +
       '<div class="cert-foot"><div><span>التاريخ</span><b>' + dateStr + '</b></div><div><span>كود التحقق</span><b class="code">' + esc(rec.code) + '</b></div></div>' +
       '<div class="cert-seal">' + ic('star') + '</div></div>' +
-      '<div class="cert-actions"><button class="btn navy" onclick="KANZUI.shareCert(\'' + esc(rec.code) + '\')">' + ic('share') + ' شارك الشهادة</button>' +
+      '<div class="cert-actions"><button class="btn" onclick="location.hash=\'#/cert/' + esc(slug) + '/print\'">' + ic('download') + ' حمّل الشهادة PDF</button>' +
+      '<div style="height:10px"></div><button class="btn navy" onclick="KANZUI.shareCert(\'' + esc(rec.code) + '\')">' + ic('share') + ' شارك الشهادة</button>' +
       '<div style="height:10px"></div><a class="btn ghost" href="#/verify/' + esc(rec.code) + '">صفحة التحقق من الشهادة</a></div>' +
       '<div class="note">أي حد معاه الكود ده يقدر يتأكد من الشهادة من صفحة التحقق، من أي جهاز.</div></div>' + tabbar('#/account');
+  }
+
+  async function viewCertPrint(slug) {
+    let c = null, rec = null;
+    try { c = await KANZ.course(slug); } catch (e) { }
+    try { rec = await KANZ.certificate(slug); } catch (e) { }
+    if (!rec) return notFound();
+    const name = rec.full_name || rec.name || 'طالب كنوز';
+    const title = rec.course_title || rec.title || (c && c.title) || '';
+    const when = new Date(rec.issued_at || rec.date || Date.now());
+    const dateStr = when.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    const vurl = location.origin + location.pathname + '#/verify/' + rec.code;
+    return '<div class="print-page"><div class="print-cert">' +
+      '<div class="pc-brand">' + logo() + '</div>' +
+      '<div class="pc-kicker">شهادة إتمام</div>' +
+      '<h1 class="pc-name">' + esc(name) + '</h1>' +
+      '<p class="pc-line">أتم بنجاح كورس</p>' +
+      '<h2 class="pc-course">' + esc(title) + '</h2>' +
+      '<div class="pc-foot"><div><span>التاريخ</span><b>' + dateStr + '</b></div>' +
+      '<div><span>كود التحقق</span><b class="code">' + esc(rec.code) + '</b></div></div>' +
+      '<div class="pc-url">' + esc(vurl) + '</div>' +
+      '<div class="pc-seal">' + ic('star') + '</div></div>' +
+      '<div class="print-hint">لو نافذة الطباعة مفتحتش، اضغط الزرار ده.<button class="btn navy" onclick="window.print()">حفظ PDF</button></div></div>';
   }
 
   async function viewVerify(code) {
@@ -1217,7 +1241,7 @@
       else if (page === 'login') html = authForm('login');
       else if (page === 'signup') html = authForm('signup');
       else if (page === 'quiz') html = await viewQuiz(parts[1] || '');
-      else if (page === 'cert') html = await viewCert(parts[1] || '');
+      else if (page === 'cert') html = (parts[2] === 'print') ? await viewCertPrint(parts[1] || '') : await viewCert(parts[1] || '');
       else if (page === 'verify') html = await viewVerify(parts[1] || '');
       else if (page === 'forgot') html = viewForgot();
       else if (page === 'reset' || /(^|&)type=recovery/.test(hash)) html = viewReset();
@@ -1288,6 +1312,7 @@
     clearTimeout(loadTimer);
     app.innerHTML = (html || '') + fabFor(page, parts);
     window.scrollTo(0, 0);
+    if (page === 'cert' && parts[2] === 'print') setTimeout(function () { try { window.print(); } catch (e) { } }, 600);
   }
 
   /* ---------------- actions ---------------- */
