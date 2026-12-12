@@ -626,7 +626,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v69</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v70</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1504,7 +1504,7 @@
     },
     /* بعد الحفظ أو الحذف: لو إحنا أصلاً على قائمة المجالات، لازم نعيد رسمها فوراً
        (تغيير الهاش لنفس الصفحة مابيعملش تحديث) */
-    goList() {
+    goList: function () {
       if (location.hash === '#/admin/categories') render();
       else location.hash = '#/admin/categories';
     },
@@ -1524,12 +1524,12 @@
         await KANZ.saveCategory(payload, isNew);
         state.cats = await KANZ.categories();
         toast(isNew ? 'تمت إضافة المجال' : 'تم حفظ التعديلات');
-        goList();
+        UI.goList();
       } catch (e) { toast(e.message); }
     },
     async delCategory(slug) {
       if (!confirm('هتحذف المجال ده؟')) return;
-      try { await KANZ.deleteCategory(slug); state.cats = await KANZ.categories(); toast('اتحذف'); goList(); }
+      try { await KANZ.deleteCategory(slug); state.cats = await KANZ.categories(); toast('اتحذف'); UI.goList(); }
       catch (e) { toast(e.message); }
     },
     async askRequest(slug, kind) {
