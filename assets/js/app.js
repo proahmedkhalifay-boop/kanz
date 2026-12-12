@@ -57,7 +57,7 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
   };
 
-  const state = { user: null, cats: [], mode: 'demo', owner: false, role: 'student', signupRole: 'student' };
+  const state = { user: null, cats: [], covers: {}, mode: 'demo', owner: false, role: 'student', signupRole: 'student' };
 
   /* ---------------- helpers ---------------- */
   const teacherTab = (active) => {
@@ -122,7 +122,24 @@
   const statCell = (n, l, c) => '<div class="stat"><i class="dot" style="background:' + c + '"></i><b>' + num(n) + '</b><span>' + l + '</span></div>';
   const menuRow = (href, icon, color, title, sub) => '<a href="' + href + '"><span class="ic ' + color + '">' + ic(icon) + '</span><span class="row-txt"><b>' + title + '</b><div class="sub">' + sub + '</div></span><span class="arrow">' + ic('back') + '</span></a>';
   const adminErr = (e) => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty" style="padding-top:50px">' + ic('lock') + '<p style="margin:14px 0">' + esc(e.message || 'حصلت مشكلة.') + '</p><button class="btn sm" style="max-width:220px;margin:0 auto" onclick="location.hash=\'#/admin\'">رجوع للوحة التحكم</button></div></div>';
-  const coverOf = (slug) => { const c = catBySlug(slug); return '<div class="cover" style="background:linear-gradient(135deg,' + c.color + ',#D6AC55)">' + ic(c.icon) + '</div>'; };
+  /* غلاف الكورس: لو المالك أو المعلم رفع صورة بنعرضها، وإلا بنرجع لرسمة المجال */
+  const coverOf = (slug, courseSlug) => {
+    const c = catBySlug(slug);
+    const img = courseSlug ? (state.covers || {})[courseSlug] : '';
+    if (img) return '<div class="cover has-img"><img src="' + esc(img) + '" alt="" loading="lazy"></div>';
+    return '<div class="cover" style="background:linear-gradient(135deg,' + c.color + ',#D6AC55)">' + ic(c.icon) + '</div>';
+  };
+  const coverBlock = (c, isNew) => {
+    if (isNew) return '<div class="note" style="margin-bottom:14px">تحب تحط صورة للكورس؟ احفظ الكورس الأول، وبعدها من تعديل الكورس هتقدر ترفع صورة وتغيّرها.</div>';
+    const url = (state.covers || {})[c.slug] || '';
+    return '<div class="asec"><h3>صورة الكورس</h3>' +
+      (url ? '<img class="cover-prev" src="' + esc(url) + '" alt="صورة الكورس">' : '<div class="note">مفيش صورة مرفوعة — الكورس بياخد رسمة المجال.</div>') +
+      '<input type="file" id="f-cover" accept="image/*" style="display:none" onchange="KANZUI.pickCover(\'' + esc(c.slug) + '\', this)">' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button class="btn line" onclick="document.getElementById(\'f-cover\').click()">' + ic('plus') + ' ' + (url ? 'تغيير الصورة' : 'ارفع صورة') + '</button>' +
+      (url ? '<button class="btn ghost2" style="flex:0 0 118px" onclick="KANZUI.removeCover(\'' + esc(c.slug) + '\')">' + ic('trash') + ' شيل الصورة</button>' : '') +
+      '</div><div class="note">صورة JPG أو PNG أو WEBP، أقصى حجم ٨ ميجا. لو مفيش صورة، الكورس بياخد رسمة المجال.</div></div>';
+  };
 
   const adminTile = (href, icon, label) =>
     '<a class="at" href="' + href + '"><span class="ai">' + ic(icon) + '</span><b>' + label + '</b></a>';
@@ -175,7 +192,7 @@
     try { list = await KANZ.adminCourses(); } catch (e) { return adminErr(e); }
     const rows = list.map(c => {
       const cat = catBySlug(c.category_slug);
-      return '<div class="a-course" style="cursor:pointer" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '\'">' + coverOf(c.category_slug) +
+      return '<div class="a-course" style="cursor:pointer" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '\'">' + coverOf(c.category_slug, c.slug) +
         '<div class="body"><h3>' + esc(c.title) + '</h3>' +
         '<div class="meta">' + esc(cat.name) + ' · ' + (c.lessons_count || 0) + ' درس · ' + money(c.price_egp) + '</div></div>' +
         '<span class="pill ' + (c.published ? 'free' : 'grey') + '">' + (c.published ? 'منشور' : 'مسودة') + '</span>' +
@@ -204,7 +221,7 @@
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin/courses\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">إدارة الكورس</div><div class="brand-sub">' + (c.lessons || []).length + ' درس</div></div></div>',
         '<button class="icon-btn" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/lesson/new\'">' + ic('plus') + '</button>') +
-      '<div class="a-head"><div class="top">' + coverOf(c.category_slug) +
+      '<div class="a-head"><div class="top">' + coverOf(c.category_slug, c.slug) +
       '<div style="flex:1;min-width:0"><h2>' + esc(c.title) + '</h2><div class="meta">' + esc(cat.name) + ' · ' + (c.lessons || []).length + ' درس · ' + money(c.price_egp) + '</div></div>' +
       '<span class="pill ' + (c.published ? 'free' : 'grey') + '">' + (c.published ? 'منشور' : 'مسودة') + '</span></div>' +
       '<div class="acts"><button class="btn" onclick="location.hash=\'#/admin/course/' + esc(c.slug) + '/edit\'">تعديل بيانات الكورس</button>' +
@@ -238,6 +255,7 @@
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'' + backTo + '\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">' + (isNew ? 'كورس جديد' : 'تعديل الكورس') + '</div><div class="brand-sub">' + (teacher ? 'مش بيتنشر غير بعد موافقة الإدارة' : 'بيانات الكورس') + '</div></div></div>') +
       '<div class="form-card">' +
       (isNew ? '' : '<input type="hidden" id="f-cur" value="' + esc(c.slug) + '">') +
+      coverBlock(c, isNew) +
       field('f-title', 'اسم الكورس', c.title, 'text', 'مثال: أساسيات البرمجة') +
       selField('f-cat', 'المجال', c.category_slug, state.cats.map(x => [x.slug, x.name])) +
       field('f-inst', 'اسم المدرب', c.instructor_name, 'text', 'مثال: م. كريم فؤاد') +
@@ -452,7 +470,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v53</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v54</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -514,7 +532,7 @@
   const courseCard = (c) => {
     const cat = catBySlug(c.cat);
     return '<a class="course-card" href="#/course/' + c.slug + '">' +
-      '<div class="cover">' + ic(cat.icon) + '</div>' +
+      (state.covers && state.covers[c.slug] ? '<div class="cover has-img"><img src="' + esc(state.covers[c.slug]) + '" alt="" loading="lazy"></div>' : '<div class="cover">' + ic(cat.icon) + '</div>') +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor.name) + ' · ' + c.lessons.length + ' درس · ' + c.hours + ' ساعات</div>' +
       '<div class="foot"><span class="pill rate-pill">★ ' + c.rating + '</span>' +
@@ -938,7 +956,7 @@
     let s = { total: 0, published: 0, pending: 0, students: 0 }, list = [];
     try { s = await KANZ.teacherStats(); list = await KANZ.teacherCourses(); } catch (e) { return adminErr(e); }
     const name = first((state.user && state.user.name) || 'معلم');
-    const rows = list.map(c => '<a class="a-course" href="#/teacher/course/' + esc(c.slug) + '">' + coverOf(c.category_slug) +
+    const rows = list.map(c => '<a class="a-course" href="#/teacher/course/' + esc(c.slug) + '">' + coverOf(c.category_slug, c.slug) +
       '<div class="body"><h3>' + esc(c.title) + '</h3><div class="meta">' + (c.lessons_count || 0) + ' درس' +
       (c.status === 'published' ? ' · ' + num(c.students_count || 0) + ' طالب' : '') + '</div></div>' +
       statusPill(c.status) + '</a>').join('');
@@ -988,7 +1006,7 @@
     return '<div class="screen fade-in">' +
       topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/teacher\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">كورسي</div><div class="brand-sub">' + (c.lessons || []).length + ' درس</div></div></div>',
         '<button class="icon-btn" onclick="location.hash=\'' + base + '/lesson/new\'">' + ic('plus') + '</button>') +
-      '<div class="a-head"><div class="top">' + coverOf(c.category_slug) +
+      '<div class="a-head"><div class="top">' + coverOf(c.category_slug, c.slug) +
       '<div style="flex:1;min-width:0"><h2>' + esc(c.title) + '</h2><div class="meta">' + (c.lessons || []).length + ' درس</div></div>' + statusPill(st) + '</div>' +
       (st === 'needs_changes' && c.review_note ? '<div class="anote">ملاحظة الإدارة: ' + esc(c.review_note) + '</div>' : '') +
       (st === 'pending' ? '<div class="note">كورسك عند إدارة كنوز دلوقتي. أول ما يتراجع هتلاقي الرد هنا.</div>' : '') +
@@ -1007,7 +1025,7 @@
   async function viewTeacherStudents() {
     let list = [];
     try { list = await KANZ.teacherCourses(); } catch (e) { return adminErr(e); }
-    const rows = list.map(c => '<div class="a-course">' + coverOf(c.category_slug) +
+    const rows = list.map(c => '<div class="a-course">' + coverOf(c.category_slug, c.slug) +
       '<div class="body"><h3>' + esc(c.title) + '</h3><div class="meta">' + num(c.students_count || 0) + ' طالب مشترك</div></div>' +
       statusPill(c.status) + '</div>').join('');
     return '<div class="screen fade-in">' +
@@ -1052,7 +1070,7 @@
         tabs + (rrows || '<div class="empty-sm">مفيش طلبات تعديل أو حذف مستنية.</div>') + '</div>' + tabbar('#/admin');
     }
     const list = courses;
-    const rows = list.map(c => '<div class="a-course" style="align-items:flex-start">' + coverOf(c.category_slug) +
+    const rows = list.map(c => '<div class="a-course" style="align-items:flex-start">' + coverOf(c.category_slug, c.slug) +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor_name) + ' · ' + (c.lessons_count || 0) + ' درس</div>' +
       '<div class="arow">' +
@@ -1409,6 +1427,24 @@
     async moveQ(id, dir) {
       try { await KANZ.moveQuizQuestion(id, dir); render(); } catch (e) { toast(e.message); }
     },
+    async pickCover(slug, input) {
+      const f = input && input.files && input.files[0];
+      if (!f) return;
+      toast('بنرفع الصورة…');
+      try {
+        const url = await KANZ.uploadCover(slug, f);
+        state.covers[slug] = url;
+        render(); toast('اتحفظت صورة الكورس');
+      } catch (e) { toast(e.message || 'مقدرناش نرفع الصورة'); }
+    },
+    async removeCover(slug) {
+      if (!confirm('تشيل صورة الكورس؟ هترجع رسمة المجال.')) return;
+      try {
+        await KANZ.deleteCover(slug);
+        delete state.covers[slug];
+        render(); toast('اتشالت — رجعت رسمة المجال');
+      } catch (e) { toast(e.message || 'مقدرناش نشيل الصورة'); }
+    },
     async moveLesson(slug, id, dir) {
       try { const ok = await KANZ.moveLesson(slug, id, dir); if (ok === false) return; render(); }
       catch (e) { toast(e.message || 'مقدرناش نرتّب الدرس'); }
@@ -1576,6 +1612,7 @@
       await KANZ.init();
       state.user = await KANZ.user();
       state.cats = await KANZ.categories();
+      try { state.covers = await KANZ.covers(); } catch (e) { state.covers = {}; }
       try { state.owner = state.user ? !!(await KANZ.isOwner()) : false; } catch (e) { state.owner = false; }
       try { const pf = state.user ? await KANZ.profile() : null; state.role = (pf && pf.role) || 'student'; } catch (e) { state.role = 'student'; }
       if (state.user) {

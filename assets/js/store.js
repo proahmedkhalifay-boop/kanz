@@ -119,6 +119,23 @@ window.KANZ = (function () {
     },
     /* ---------- ملفات الدروس (وضع التجربة) ---------- */
     async lessonFiles() { return []; },
+    /* ---------- غلاف الكورس (وضع التجربة: الصورة بتتحفظ في المتصفح) ---------- */
+    async covers() {
+      const out = {}; try { const m = JSON.parse(localStorage.getItem('kanz:covers-demo') || '{}'); Object.keys(m).forEach(k => { out[k] = m[k]; }); } catch (e) { }
+      return out;
+    },
+    async uploadCover(slug, file) {
+      const ok = /^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '');
+      if (!ok) fail('اختار صورة JPG أو PNG أو WEBP.');
+      if (file.size > 8 * 1024 * 1024) fail('أقصى حجم للصورة ٨ ميجا.');
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('مقدرناش نقرا الصورة')); r.readAsDataURL(file); });
+      const m = JSON.parse(localStorage.getItem('kanz:covers-demo') || '{}'); m[slug] = url; localStorage.setItem('kanz:covers-demo', JSON.stringify(m));
+      return url;
+    },
+    async deleteCover(slug) {
+      const m = JSON.parse(localStorage.getItem('kanz:covers-demo') || '{}'); delete m[slug]; localStorage.setItem('kanz:covers-demo', JSON.stringify(m));
+      return true;
+    },
     async uploadLessonFile() { fail('رفع الملفات محتاج قاعدة البيانات متوصلة.'); },
     async deleteLessonFile() { fail('حذف الملفات محتاج قاعدة البيانات متوصلة.'); },
     async fileLink() { return ''; },
@@ -430,6 +447,64 @@ window.KANZ = (function () {
       const { data, error } = await c.from('lesson_files').select('*').eq('course_slug', slug).eq('lesson_position', pos).order('created_at', { ascending: true });
       netFail(error);
       return data || [];
+    },
+    /* ---------- غلاف الكورس ----------
+       الغلاف بيتحفظ في نفس الباكيت (lesson-files) تحت فولدر الكورس نفسه:
+       <slug>/cover/<filename> — كده نفس صلاحيات الملفات بتنطبق عليه بالظبط،
+       والسطر في lesson_files بيتسجل بـ lesson_position = -1 عشان ميتلخبطش مع دروس. */
+    async covers() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('lesson_files').select('course_slug, path').eq('lesson_position', -1);
+      if (error) return {};
+      const rows = data || [];
+      if (!rows.length) return {};
+      let cache = {}; try { cache = JSON.parse(localStorage.getItem('kanz:covers') || '{}'); } catch (e) { }
+      const need = rows.filter(r => !cache[r.course_slug] || cache[r.course_slug].path !== r.path);
+      if (need.length) {
+        const { data: signed } = await c.storage.from('lesson-files').createSignedUrls(need.map(r => r.path), 31536000);
+        (signed || []).forEach(x => {
+          if (!x || !x.signedUrl) return;
+          const hit = need.find(r => r.path === x.path);
+          if (hit) cache[hit.course_slug] = { path: hit.path, url: x.signedUrl };
+        });
+        try { localStorage.setItem('kanz:covers', JSON.stringify(cache)); } catch (e) { }
+      }
+      const out = {};
+      rows.forEach(r => { const v = cache[r.course_slug]; if (v && v.path === r.path) out[r.course_slug] = v.url; });
+      return out;
+    },
+    async uploadCover(slug, file) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      if (!file) fail('اختار صورة الأول.');
+      if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) fail('اختار صورة JPG أو PNG أو WEBP.');
+      if (file.size > 8 * 1024 * 1024) fail('أقصى حجم للصورة ٨ ميجا. صغّر الصورة وجرب تاني.');
+      await live.deleteCover(slug);
+      const safe = String(file.name || 'cover.jpg').replace(/[^\w.\-]+/g, '_');
+      const path = slug + '/cover/' + Date.now() + '-' + safe;
+      const up = await c.storage.from('lesson-files').upload(path, file, { upsert: false, contentType: file.type });
+      if (up.error) fail(arError(up.error.message, up.error.code));
+      const { error } = await c.from('lesson_files').insert({ course_slug: slug, lesson_position: -1, path: path, name: 'غلاف الكورس', size: file.size });
+      if (error) fail(arError(error.message, error.code));
+      const { data: signed } = await c.storage.from('lesson-files').createSignedUrl(path, 31536000);
+      const url = (signed && signed.signedUrl) || '';
+      try {
+        const cache = JSON.parse(localStorage.getItem('kanz:covers') || '{}');
+        cache[slug] = { path: path, url: url };
+        localStorage.setItem('kanz:covers', JSON.stringify(cache));
+      } catch (e) { }
+      return url;
+    },
+    async deleteCover(slug) {
+      const c = await loadSupabase();
+      const { data } = await c.from('lesson_files').select('id, path').eq('course_slug', slug).eq('lesson_position', -1);
+      const rows = data || [];
+      if (rows.length) {
+        await c.storage.from('lesson-files').remove(rows.map(r => r.path));
+        const { error } = await c.from('lesson_files').delete().eq('course_slug', slug).eq('lesson_position', -1);
+        if (error) fail(arError(error.message, error.code));
+      }
+      try { const cache = JSON.parse(localStorage.getItem('kanz:covers') || '{}'); delete cache[slug]; localStorage.setItem('kanz:covers', JSON.stringify(cache)); } catch (e) { }
+      return true;
     },
     async uploadLessonFile(slug, pos, file) {
       const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
@@ -856,6 +931,9 @@ window.KANZ = (function () {
     lessonFiles: (s, p) => api.lessonFiles(s, p),
     uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
     deleteLessonFile: (r) => api.deleteLessonFile(r),
+    covers: () => api.covers(),
+    uploadCover: (s, f) => api.uploadCover(s, f),
+    deleteCover: (s) => api.deleteCover(s),
     fileLink: (p) => api.fileLink(p),
     note: (s, i) => api.note(s, i),
     saveNote: (s, i, b) => api.saveNote(s, i, b),
