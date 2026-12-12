@@ -315,7 +315,7 @@
     if (!state.user) return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/home\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الإشعارات</div></div></div>') +
       '<div class="empty">سجّل دخول عشان تشوف إشعاراتك.</div></div>';
     let list = [];
-    try { list = await KANZ.notifications(); } catch (e) { list = []; }
+    try { list = await KANZ.notifications(); state.notifs = list; } catch (e) { list = []; }
     const rows = list.map(n => '<a class="notif' + (n.read ? '' : ' unread') + '" href="' + esc(n.link || '#/home') + '">' +
       '<span class="ndot"></span><span class="txt"><b>' + esc(n.title) + '</b>' +
       (n.body ? '<span>' + esc(n.body) + '</span>' : '') + '</span></a>').join('');
@@ -621,7 +621,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v63</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v64</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
