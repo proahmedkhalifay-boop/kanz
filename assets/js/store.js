@@ -153,6 +153,7 @@ window.KANZ = (function () {
     /* ---------- ملاحظات الدرس (وضع التجربة) ---------- */
     async note(slug, i) { try { return localStorage.getItem('kanz:note:' + slug + ':' + i) || ''; } catch (e) { return ''; } },
     async saveNote(slug, i, body) { try { localStorage.setItem('kanz:note:' + slug + ':' + i, body); return true; } catch (e) { return false; } },
+    async applyRefresh() { fail('التحديث ده بيشتغل على قاعدة البيانات بس.'); },
     /* ---------- أسئلة الاختبارات (وضع التجربة) ---------- */
     quiz(slug) { return null; },
     quizQuestions(slug) {
@@ -430,6 +431,35 @@ window.KANZ = (function () {
       const { error } = await c.from('profiles').upsert({ id: u.id, full_name: String(name || '').trim() }, { onConflict: 'id' });
       if (error) fail(arError(error.message, error.code));
       return true;
+    },
+    /* ---------- تحديث المحتوى بضغطة واحدة (للمالك) ---------- */
+    async applyRefresh(plan, cb) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      if (!(await live.isOwner())) fail('التحديث ده للمالك بس.');
+      const out = { courses: 0, lessons: 0, removed: 0 };
+      for (const item of (plan.courses || [])) {
+        const { data: course, error: e1 } = await c.from('courses').select('id').eq('slug', item.slug).maybeSingle();
+        if (e1) fail(arError(e1.message, e1.code));
+        if (!course) continue;
+        const up = await c.from('courses').update({ instructor_name: item.instructor_name, instructor_bio: item.instructor_bio }).eq('slug', item.slug);
+        if (up.error) fail(arError(up.error.message, up.error.code));
+        const del = await c.from('lessons').delete().eq('course_id', course.id);
+        if (del.error) fail(arError(del.error.message, del.error.code));
+        const rows = (item.lessons || []).map((l, i) => ({ course_id: course.id, position: i + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: i === 0 }));
+        if (rows.length) {
+          const ins = await c.from('lessons').insert(rows);
+          if (ins.error) fail(arError(ins.error.message, ins.error.code));
+        }
+        out.courses++; out.lessons += rows.length;
+        if (cb) cb(out);
+      }
+      for (const slug of (plan.remove || [])) {
+        const r = await c.from('courses').delete().eq('slug', slug);
+        if (r.error) fail(arError(r.error.message, r.error.code));
+        out.removed++;
+        if (cb) cb(out);
+      }
+      return out;
     },
     /* ---------- ملفات الدروس (Supabase Storage) ---------- */
     async lessonFiles(slug, pos) {
@@ -784,6 +814,7 @@ window.KANZ = (function () {
     complete: (s, i) => api.complete(s, i),
     isOwner: () => api.isOwner(),
     updateName: (n) => api.updateName(n),
+    applyRefresh: (plan, cb) => api.applyRefresh(plan, cb),
     lessonFiles: (s, p) => api.lessonFiles(s, p),
     uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
     deleteLessonFile: (r) => api.deleteLessonFile(r),

@@ -359,6 +359,34 @@
       '</div>' + tabbar(teacher ? '#/teacher' : '#/admin');
   }
 
+  async function viewAdminRefresh() {
+    const plan = window.KANZ_REFRESH;
+    if (!plan) return notFound();
+    let current = [];
+    try { current = await KANZ.adminCourses(); } catch (e) { }
+    const before = {};
+    (current || []).forEach(c => { before[c.slug] = (c.lessons || []).length; });
+    const totalLessons = (plan.courses || []).reduce((n, c) => n + (c.lessons || []).length, 0);
+    const rows = (plan.courses || []).map(c => {
+      const b = before[c.slug];
+      return '<div class="lrow"><span class="num">' + (c.lessons || []).length + '</span>' +
+        '<span class="txt"><b>' + esc(c.instructor_name) + '</b><span>' + esc(c.slug) + (b === undefined ? '' : ' · كان ' + b + ' درس') + '</span></span></div>';
+    }).join('');
+    const gone = (plan.remove || []).map(s2 => '<span class="pill warn" style="margin:2px">' + esc(s2) + '</span>').join(' ');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button>' +
+        '<div class="brand-txt"><div class="brand-name">تحديث المحتوى</div><div class="brand-sub">خطوة واحدة</div></div></div>') +
+      '<div class="asec"><h3>هيحصل إيه</h3>' +
+      '<p style="font-size:12.5px;line-height:1.9;color:#3A4256">' +
+      '• ' + (plan.courses || []).length + ' كورس: اسم المدرب الحقيقي + نبذة، ودروسهم بتتبدل بدروس عربية مرخّصة CC BY (' + totalLessons + ' درس).<br>' +
+      '• ' + (plan.remove || []).length + ' كورس بيتشالوا خلاص من المنصة: ' + gone + '</p>' +
+      '<div class="note">ده بيستخدم حسابك إنت وصلاحياتك، ونفس الكتابة اللي لوحة التحكم بتعملها. مفيش حاجة بتتمسح غير دروس الكورسات اللي بتتحدث والكورسين اللي تحت.</div></div>' +
+      rows +
+      '<div class="form-actions"><button class="btn" id="refresh-btn" onclick="KANZUI.runRefresh()">ابدأ التحديث</button></div>' +
+      '<div id="refresh-out"></div>' +
+      '</div>' + tabbar('#/admin');
+  }
+
   async function viewAdminStudents() {
     let list;
     try { list = await KANZ.adminStudents(); } catch (e) { return adminErr(e); }
@@ -417,7 +445,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v45</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v46</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1074,6 +1102,7 @@
           else if (sub === 'lessons') html = await viewAdminLessons();
           else if (sub === 'quizzes') html = await viewAdminQuizzes();
           else if (sub === 'instructors') html = await viewAdminTeachers();
+          else if (sub === 'refresh') html = await viewAdminRefresh();
           else if (sub === 'course' && parts[3] === 'quiz') html = await viewQuizAdmin(decodeURIComponent(parts[2] || ''), 'admin');
           else if (sub === 'course') {
             const slug = decodeURIComponent(parts[2] || '');
@@ -1285,6 +1314,25 @@
     async rejectRequest(id) {
       const note = prompt('سبب الرفض (هيوصل للمعلم):') || '';
       try { await KANZ.decideRequest(id, 'rejected', note.trim()); toast('اترفض'); render(); } catch (e) { toast(e.message); }
+    },
+    async runRefresh() {
+      const plan = window.KANZ_REFRESH;
+      if (!plan) return;
+      if (!confirm('هيتم تحديث ' + plan.courses.length + ' كورس وحذف ' + plan.remove.length + ' كورس. نكمل؟')) return;
+      const btn = document.getElementById('refresh-btn');
+      const out = document.getElementById('refresh-out');
+      if (btn) { btn.disabled = true; btn.textContent = 'بيشتغل...'; }
+      try {
+        const r = await KANZ.applyRefresh(plan, (p) => {
+          if (out) out.innerHTML = '<div class="note">تم تحديث ' + p.courses + ' كورس · ' + p.lessons + ' درس · اتحذف ' + p.removed + ' كورس</div>';
+        });
+        if (out) out.innerHTML = '<div class="verify-ok">' + ic('check') + '<div><b>خلص التحديث</b><span>اتحدث ' + r.courses + ' كورس، واتكتب ' + r.lessons + ' درس، واتشال ' + r.removed + ' كورس.</span></div></div>' +
+          '<a class="btn ghost" href="#/admin/courses" style="margin-top:10px">شوف الكورسات</a>';
+        if (btn) { btn.textContent = 'تم'; }
+      } catch (e) {
+        if (out) out.innerHTML = '<div class="verify-bad">' + ic('lock') + '<div><b>وقف في النص</b><span>' + esc(e.message || 'حصلت مشكلة') + '</span></div></div>';
+        if (btn) { btn.disabled = false; btn.textContent = 'جرب تاني'; }
+      }
     },
     async quizSheet(slug, id) {
       let list = [];
