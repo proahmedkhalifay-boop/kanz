@@ -227,6 +227,53 @@
       '</div></div>' + tabbar('#/admin');
   }
 
+  async function viewTeacherPublic(id) {
+    let t = null, list = [];
+    try { t = await KANZ.teacherPublic(id); } catch (e) { t = null; }
+    if (!t) return notFound();
+    try {
+      const all = await KANZ.allCourses();
+      list = (all || []).filter(c => c.instructor && c.instructor.id === id) || [];
+    } catch (e) { list = []; }
+    const shareUrl = location.origin + location.pathname + '#/t/' + id;
+    const initial = (t.name || 'م').trim().charAt(0);
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="history.length>1?history.back():location.hash=\'#/home\'">' + ic('back') + '</button>' +
+        '<div class="brand-txt"><div class="brand-name">صفحة المعلم</div><div class="brand-sub">كنوز</div></div></div>',
+        '<button class="icon-btn" title="شارك الصفحة" onclick="KANZUI.shareTeacher(\'' + esc(shareUrl) + '\')">' + ic('share') + '</button>') +
+      '<div class="tpub">' +
+      (t.avatar_url ? '<img class="tpub-img" src="' + esc(t.avatar_url) + '" alt="">' : '<div class="tpub-img ph">' + esc(initial) + '</div>') +
+      '<h2>' + esc(t.name) + '</h2>' +
+      (t.bio ? '<p>' + esc(t.bio) + '</p>' : '<p class="muted">معلم على منصة كنوز.</p>') +
+      '<span class="pill purple">' + list.length + ' كورس</span>' +
+      '</div>' +
+      '<div class="sec"><h2>كورساته</h2><span class="link">' + list.length + '</span></div>' +
+      (list.length ? list.map(courseCard).join('') : '<div class="empty">مفيش كورسات منشورة لسه.</div>') +
+      '</div>';
+  }
+
+  async function teacherProfileSection() {
+    if (!state.user) return '';
+    let t = null;
+    try { t = await KANZ.teacherPublic(state.user.id); } catch (e) { t = null; }
+    const bio = (t && t.bio) || '';
+    const img = (t && t.avatar_url) || '';
+    const link = location.origin + location.pathname + '#/t/' + state.user.id;
+    return '<div class="asec" style="margin:0 0 16px"><h3>صفحتي العامة</h3>' +
+      '<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">' +
+      (img ? '<img class="tpub-img sm" src="' + esc(img) + '" alt="">' : '<div class="tpub-img sm ph">' + esc(((state.user.name || 'م').trim().charAt(0))) + '</div>') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<input type="file" id="f-avatar" accept="image/*" style="display:none" onchange="KANZUI.pickAvatar(this)">' +
+      '<button class="btn line" style="width:auto;padding:8px 12px;font-size:12px" onclick="document.getElementById(\'f-avatar\').click()">' + ic('plus') + ' ' + (img ? 'تغيير الصورة' : 'ارفع صورة') + '</button>' +
+      (img ? '<button class="btn ghost2" style="width:auto;padding:8px 12px;font-size:12px" onclick="KANZUI.removeAvatar()">' + ic('trash') + ' شيلها</button>' : '') +
+      '</div></div>' +
+      '<textarea id="f-bio" class="note-box" placeholder="اكتب نبذة قصيرة عنك للطلبة...">' + esc(bio) + '</textarea>' +
+      '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '<button class="btn" onclick="KANZUI.saveTeacherProfile()">حفظ النبذة</button>' +
+      '<button class="btn ghost2" style="flex:0 0 auto;padding-inline:14px" onclick="location.hash=\'#/t/' + state.user.id + '\'">شوف صفحتي</button>' +
+      '</div><div class="note">الصفحة دي ليها لينك تبعته لأي حد: ' + esc(link) + '</div></div>';
+  }
+
   async function viewNotifs() {
     if (!state.user) return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/home\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الإشعارات</div></div></div>') +
       '<div class="empty">سجّل دخول عشان تشوف إشعاراتك.</div></div>';
@@ -537,7 +584,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v58</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v59</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1175,6 +1222,7 @@
       else if (page === 'reset' || /(^|&)type=recovery/.test(hash)) html = viewReset();
       else if (page === 'account') html = await viewAccount();
       else if (page === 'notifs') html = await viewNotifs();
+      else if (page === 't') html = await viewTeacherPublic(parts[1] || '');
       else if (page === 'welcome') html = await viewWelcome();
       else if (page === 'admin') {
         if (!(await adminOk())) { html = ''; }
@@ -1488,6 +1536,26 @@
     },
     async moveQ(id, dir) {
       try { await KANZ.moveQuizQuestion(id, dir); render(); } catch (e) { toast(e.message); }
+    },
+    shareTeacher(url) {
+      try { if (navigator.share) { navigator.share({ title: 'صفحة معلم على كنوز', url: url }); return; } } catch (e) { }
+      try { navigator.clipboard.writeText(url); toast('اللينك اتنسخ'); } catch (e) { toast(url); }
+    },
+    async pickAvatar(input) {
+      const f = input && input.files && input.files[0];
+      if (!f) return;
+      toast('بنرفع الصورة…');
+      try { await KANZ.uploadAvatar(f); toast('اتحفظت صورتك'); render(); }
+      catch (e) { toast(e.message || 'مقدرناش نرفع الصورة'); }
+    },
+    async removeAvatar() {
+      try { await KANZ.removeAvatar(); toast('اتشالت'); render(); }
+      catch (e) { toast(e.message || 'مقدرناش نشيلها'); }
+    },
+    async saveTeacherProfile() {
+      const bio = (document.querySelector('#f-bio') || {}).value || '';
+      try { await KANZ.saveTeacherProfile({ bio: bio }); toast('اتحفظت نبذتك'); render(); }
+      catch (e) { toast(e.message || 'مقدرناش نحفظ'); }
     },
     async markAllRead() {
       try {

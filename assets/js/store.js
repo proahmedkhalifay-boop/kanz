@@ -120,6 +120,28 @@ window.KANZ = (function () {
     /* ---------- ملفات الدروس (وضع التجربة) ---------- */
     async lessonFiles() { return []; },
     /* ---------- غلاف الكورس (وضع التجربة: الصورة بتتحفظ في المتصفح) ---------- */
+    /* ---------- صفحة المعلم العامة (وضع التجربة) ---------- */
+    async teacherPublic(id) {
+      try { const m = JSON.parse(localStorage.getItem('kanz:teachers') || '{}'); return m[id] || null; } catch (e) { return null; }
+    },
+    async saveTeacherProfile(fields) {
+      const u = demo.user(); if (!u) fail('سجّل دخول الأول.');
+      const m = JSON.parse(localStorage.getItem('kanz:teachers') || '{}');
+      m[u.id] = { ...(m[u.id] || { id: u.id, name: u.name || 'معلم' }), ...fields };
+      localStorage.setItem('kanz:teachers', JSON.stringify(m));
+      return true;
+    },
+    async uploadAvatar(file) {
+      const u = demo.user(); if (!u) fail('سجّل دخول الأول.');
+      if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) fail('اختار صورة JPG أو PNG أو WEBP.');
+      if (file.size > 5 * 1024 * 1024) fail('أقصى حجم للصورة ٥ ميجا.');
+      const url = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('مقدرناش نقرا الصورة')); r.readAsDataURL(file); });
+      const m = JSON.parse(localStorage.getItem('kanz:teachers') || '{}');
+      m[u.id] = { ...(m[u.id] || { id: u.id, name: u.name || 'معلم' }), avatar_path: url };
+      localStorage.setItem('kanz:teachers', JSON.stringify(m));
+      return url;
+    },
+    async removeAvatar() { const u = demo.user(); if (!u) return false; const m = JSON.parse(localStorage.getItem('kanz:teachers') || '{}'); if (m[u.id]) delete m[u.id].avatar_path; localStorage.setItem('kanz:teachers', JSON.stringify(m)); return true; },
     /* ---------- الإشعارات (وضع التجربة: المتصفح) ---------- */
     async notifications() {
       try { return JSON.parse(localStorage.getItem('kanz:notifs') || '[]'); } catch (e) { return []; }
@@ -503,6 +525,49 @@ window.KANZ = (function () {
       const { data, error } = await c.from('lesson_files').select('*').eq('course_slug', slug).eq('lesson_position', pos).order('created_at', { ascending: true });
       netFail(error);
       return data || [];
+    },
+    /* ---------- صفحة المعلم العامة ---------- */
+    async teacherPublic(id) {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('teacher_public', { p_id: id });
+      if (error || !data) return null;
+      let url = '';
+      if (data.avatar_path) {
+        const { data: sg } = await c.storage.from('lesson-files').createSignedUrl(data.avatar_path, 31536000);
+        url = (sg && sg.signedUrl) || '';
+      }
+      return { ...data, avatar_url: url };
+    },
+    async saveTeacherProfile(fields) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const row = { id: u.id };
+      if (fields && fields.bio !== undefined) row.bio = String(fields.bio || '').trim().slice(0, 600);
+      const { error } = await c.from('profiles').upsert(row, { onConflict: 'id' });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async uploadAvatar(file) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      if (!file) fail('اختار صورة الأول.');
+      if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type || '')) fail('اختار صورة JPG أو PNG أو WEBP.');
+      if (file.size > 5 * 1024 * 1024) fail('أقصى حجم للصورة ٥ ميجا. صغّرها وجرب تاني.');
+      const safe = String(file.name || 'avatar.jpg').replace(/[^\w.\-]+/g, '_');
+      const path = 'avatars/' + u.id + '/' + Date.now() + '-' + safe;
+      const up = await c.storage.from('lesson-files').upload(path, file, { upsert: false, contentType: file.type });
+      if (up.error) fail(arError(up.error.message, up.error.code));
+      const { error } = await c.from('profiles').upsert({ id: u.id, avatar_path: path }, { onConflict: 'id' });
+      if (error) fail(arError(error.message, error.code));
+      const { data: sg } = await c.storage.from('lesson-files').createSignedUrl(path, 31536000);
+      return (sg && sg.signedUrl) || '';
+    },
+    async removeAvatar() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return false;
+      const { data } = await c.from('profiles').select('avatar_path').eq('id', u.id).maybeSingle();
+      const path = data && data.avatar_path;
+      if (path) { await c.storage.from('lesson-files').remove([path]); }
+      const { error } = await c.from('profiles').update({ avatar_path: null }).eq('id', u.id);
+      if (error) fail(arError(error.message, error.code));
+      return true;
     },
     /* ---------- الإشعارات ---------- */
     async notifications() {
@@ -1054,6 +1119,10 @@ window.KANZ = (function () {
     lessonFiles: (s, p) => api.lessonFiles(s, p),
     uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
     deleteLessonFile: (r) => api.deleteLessonFile(r),
+    teacherPublic: (id) => api.teacherPublic(id),
+    saveTeacherProfile: (f) => api.saveTeacherProfile(f),
+    uploadAvatar: (f) => api.uploadAvatar(f),
+    removeAvatar: () => api.removeAvatar(),
     notifications: () => api.notifications(),
     markNotifsRead: (ids) => api.markNotifsRead(ids),
     ratings: () => api.ratings(),
