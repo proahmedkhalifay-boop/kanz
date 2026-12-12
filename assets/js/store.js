@@ -522,27 +522,51 @@ window.KANZ = (function () {
     async applyRefresh(plan, cb) {
       const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
       if (!(await live.isOwner())) fail('التحديث ده للمالك بس.');
-      const out = { courses: 0, lessons: 0, removed: 0 };
+      const out = { courses: 0, lessons: 0, updated: 0, added: 0, removedLessons: 0, removed: 0 };
       for (const item of (plan.courses || [])) {
         const { data: course, error: e1 } = await c.from('courses').select('id').eq('slug', item.slug).maybeSingle();
         if (e1) fail(arError(e1.message, e1.code));
         if (!course) continue;
         const up = await c.from('courses').update({ instructor_name: item.instructor_name, instructor_bio: item.instructor_bio }).eq('slug', item.slug);
         if (up.error) fail(arError(up.error.message, up.error.code));
-        const del = await c.from('lessons').delete().eq('course_id', course.id);
-        if (del.error) fail(arError(del.error.message, del.error.code));
-        const rows = (item.lessons || []).map((l, i) => ({ course_id: course.id, position: i + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: i === 0 }));
-        if (rows.length) {
-          const ins = await c.from('lessons').insert(rows);
-          if (ins.error) fail(arError(ins.error.message, ins.error.code));
+        /* الدروس بتتحدّث في مكانها. مش بنمسح قبل ما نكتب، عشان لو حصل خطأ في النص
+           الكورس يفضل فيه دروسه — مش كورس فاضي. الحذف آخر خطوة وبس للزيادة. */
+        const { data: cur, error: e2 } = await c.from('lessons').select('id, position, title, youtube_id, duration_minutes, is_free_preview').eq('course_id', course.id).order('position');
+        if (e2) fail(arError(e2.message, e2.code));
+        const have = cur || [];
+        const target = (item.lessons || []).map((l, i) => ({ position: i + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: i === 0 }));
+        const byPos = {}; have.forEach(x => { byPos[x.position] = x; });
+        for (const t of target) {
+          const old = byPos[t.position];
+          if (old) {
+            const same = (old.title || '') === t.title
+              && (old.youtube_id || '') === t.youtube_id
+              && Number(old.duration_minutes) === Number(t.duration_minutes)
+              && !!old.is_free_preview === !!t.is_free_preview;
+            if (same) continue;
+            const r = await c.from('lessons').update({ title: t.title, youtube_id: t.youtube_id, duration_minutes: t.duration_minutes, is_free_preview: t.is_free_preview }).eq('id', old.id);
+            if (r.error) fail(arError(r.error.message, r.error.code));
+            out.updated++;
+          } else {
+            const r = await c.from('lessons').insert({ course_id: course.id, position: t.position, title: t.title, youtube_id: t.youtube_id, duration_minutes: t.duration_minutes, is_free_preview: t.is_free_preview });
+            if (r.error) fail(arError(r.error.message, r.error.code));
+            out.added++;
+          }
         }
-        out.courses++; out.lessons += rows.length;
+        const extra = have.filter(x => x.position > target.length).map(x => x.id);
+        if (extra.length) {
+          const r = await c.from('lessons').delete().in('id', extra);
+          if (r.error) fail(arError(r.error.message, r.error.code));
+          out.removedLessons += extra.length;
+        }
+        out.courses++; out.lessons += target.length;
         if (cb) cb(out);
       }
+      /* حذف الكورسات خطوة لوحدها في الآخر، ومش بتتنفذ غير لو كل اللي فوق نجح */
       for (const slug of (plan.remove || [])) {
-        const r = await c.from('courses').delete().eq('slug', slug);
+        const r = await c.from('courses').delete().eq('slug', slug).select('slug');
         if (r.error) fail(arError(r.error.message, r.error.code));
-        out.removed++;
+        if (r.data && r.data.length) out.removed++;
         if (cb) cb(out);
       }
       return out;
