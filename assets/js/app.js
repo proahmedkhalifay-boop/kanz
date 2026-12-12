@@ -1122,7 +1122,7 @@
   /* شاشة فشل التحميل: بتفرّق بين «الصفحة مش موجودة» و«مقدرناش نوصل للسيرفر» */
   const loadErr = (e) => {
     const msg = (e && e.message) || 'حصلت مشكلة في الاتصال.';
-    const offline = /اتصال|الشبكة|fetch|network/i.test(msg);
+    const offline = /اتصال|الشبكة|السيرفر|الإنترنت|النت|fetch|network/i.test(msg);
     return '<div class="screen fade-in">' + topbar(brandBlock()) +
       '<div class="empty" style="padding-top:46px">' + ic(offline ? 'globe' : 'lock') +
       '<h2 style="margin:12px 0 6px;font-size:17px">' + (offline ? 'مفيش اتصال بالنت' : 'مقدرناش نحمّل الصفحة') + '</h2>' +
@@ -1368,13 +1368,7 @@
       else if (page === 'quizzes') html = await viewQuizzes();
       else html = notFound();
     } catch (e) {
-      const msg = (e && e.message) || 'حصلت مشكلة.';
-      const offline = /اتصال|الشبكة/.test(msg);
-      html = '<div class="screen">' + topbar(brandBlock()) +
-        '<div class="empty" style="padding-top:50px">' + ic(offline ? 'globe' : 'lock') +
-        '<p style="margin:14px 0">' + esc(msg) + '</p>' +
-        (offline ? '<button class="btn sm" style="max-width:200px;margin:0 auto" onclick="location.reload()">حاول تاني</button>' : '') +
-        '</div></div>';
+      html = loadErr(e);
     }
     clearTimeout(loadTimer);
     clearTimeout(slowTimer);
