@@ -1117,8 +1117,10 @@ window.KANZ = (function () {
         if (error) fail(arError(error.message, error.code));
       } else {
         const { slug, ...row } = payload;
-        const { error } = await c.from('categories').update(row).eq('slug', slug);
+        const { data, error } = await c.from('categories').update(row).eq('slug', slug).select('slug');
         if (error) fail(arError(error.message, error.code));
+        /* التحديث اللي مالوش صفوف بيرجع من غير غلط — لازم نتأكد إن حاجة اتغيرت فعلاً */
+        if (!data || !data.length) fail('التعديل ماحصلش: المجال ده مش موجود أو الحساب مش مسموح له يعدّله.');
       }
       return true;
     },

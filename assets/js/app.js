@@ -196,18 +196,21 @@
 
   async function viewAdmin() {
     let s = { courses: 0, lessons: 0, students: 0, cats: state.cats.length, today: { students: 0, done: 0, enrolls: 0 } };
-    try { s = await KANZ.adminStats(); } catch (e) { }
+    let statsErr = null;
+    try { s = await KANZ.adminStats(); } catch (e) { statsErr = e; }
     let pend = 0;
-    try { pend = (await KANZ.pendingCourses()).length; } catch (e) { }
+    try { pend = (await KANZ.pendingCourses()).length; } catch (e) { if (!statsErr) statsErr = e; }
+    const nnum = (v) => (statsErr ? '—' : num(v));
     const name = first((state.user && state.user.name) || 'أ');
     return '<div class="fade-in"><div class="ahero">' +
       '<div class="ahero-top"><div class="abrand">' + logo() + '<div><b>لوحة التحكم</b><span>' + esc(name) + ' · مالك المنصة</span></div></div>' +
       '<span class="owner-chip">★ مالك</span></div>' +
-      '<div class="astats"><div><b>' + num(s.students) + '</b><span>طالب</span></div>' +
-      '<div><b>' + num(s.courses) + '</b><span>كورس</span></div>' +
-      '<div><b>' + num(s.lessons) + '</b><span>درس</span></div>' +
-      '<div><b>' + num(s.cats) + '</b><span>مجال</span></div></div></div>' +
+      '<div class="astats"><div><b>' + nnum(s.students) + '</b><span>طالب</span></div>' +
+      '<div><b>' + nnum(s.courses) + '</b><span>كورس</span></div>' +
+      '<div><b>' + nnum(s.lessons) + '</b><span>درس</span></div>' +
+      '<div><b>' + nnum(s.cats) + '</b><span>مجال</span></div></div></div>' +
       '<div class="abody">' +
+      (statsErr ? '<div class="loadwarn">' + ic('globe') + '<span>مقدرناش نجيب الأرقام دلوقتي — اللي فوق مش محدث.<button class="linkbtn" onclick="KANZUI.retry()">حاول تاني</button></span></div>' : '') +
       '<button class="btn" style="padding:14px;font-size:14px;margin-bottom:' + (pend ? '10px' : '18px') + '" onclick="location.hash=\'#/admin/course/new\'">' + ic('plus') + ' إضافة كورس جديد</button>' +
       (pend ? '<a class="btn navy" style="padding:13px;font-size:13.5px;margin-bottom:18px" href="#/admin/pending">' + ic('shield') + ' عندك ' + num(pend) + ' كورس بانتظار موافقتك</a>' : '') +
       adminGroup('المحتوى', [
@@ -227,7 +230,7 @@
       adminGroup('النظام والتواصل', [
         adminTile('#/admin/settings', 'settings', 'الإعدادات')
       ]) +
-      '<div class="today"><div><b>' + num(s.today.students) + '</b><span>تسجيل جديد</span></div><div><b>' + num(s.today.done) + '</b><span>درس اتكمّل</span></div><div><b>' + num(s.today.enrolls) + '</b><span>اشتراك</span></div></div>' +
+      '<div class="today"><div><b>' + nnum(s.today.students) + '</b><span>تسجيل جديد</span></div><div><b>' + nnum(s.today.done) + '</b><span>درس اتكمّل</span></div><div><b>' + nnum(s.today.enrolls) + '</b><span>اشتراك</span></div></div>' +
       '</div></div>' + tabbar('#/admin');
   }
 
@@ -279,8 +282,8 @@
   }
 
   async function viewAdminCoupons() {
-    let list = [];
-    try { list = await KANZ.coupons(); } catch (e) { list = []; }
+    let list = [], cErr = null;
+    try { list = await KANZ.coupons(); } catch (e) { cErr = e; }
     const rows = list.map(c => '<div class="lrow"><span class="num">' + c.percent + '%</span>' +
       '<span class="txt"><b>' + esc(c.code) + '</b><span>' + (c.uses || 0) + ' استخدام' + (c.max_uses ? ' من ' + c.max_uses : '') + (c.active ? '' : ' · موقوف') + '</span></span>' +
       '<button class="icon-btn del" title="حذف" onclick="KANZUI.delCoupon(\'' + esc(c.code) + '\')">' + ic('trash') + '</button></div>').join('');
@@ -293,12 +296,13 @@
       '<button class="btn" onclick="KANZUI.saveCoupon()">حفظ الكوبون</button>' +
       '<div class="note">الكوبونات بتشتغل على الكورسات المدفوعة. كل الكورسات دلوقتي مجانية، فأول ما تحدد سعر لكورس الكوبون هيبان في صفحته.</div></div>' +
       '<div class="sec"><h2>الكوبونات</h2><span class="link">' + list.length + '</span></div>' +
-      (list.length ? rows : '<div class="empty-sm">مفيش كوبونات لسه.</div>') + '</div>';
+      (cErr ? '<div class="loadwarn">' + ic('globe') + '<span>مقدرناش نحمّل الكوبونات.<button class="linkbtn" onclick="KANZUI.retry()">حاول تاني</button></span></div>'
+        : (list.length ? rows : '<div class="empty-sm">مفيش كوبونات لسه. أول كوبون بتعمله من الفورم اللي فوق.</div>')) + '</div>';
   }
 
   async function viewAdminStats() {
     let s = { students: 0, courses: 0, lessons: 0, views: 0, top: [] };
-    try { s = await KANZ.stats(); } catch (e) { }
+    try { s = await KANZ.stats(); } catch (e) { return loadErr(e); }
     const topRows = (s.top || []).map(t => '<div class="lrow"><span class="num">' + t.n + '</span>' +
       '<span class="txt"><b>' + esc(t.title) + '</b><span>' + esc(t.slug) + '</span></span></div>').join('');
     return '<div class="screen fade-in">' +
@@ -622,7 +626,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v65</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v66</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -665,12 +669,14 @@
 
   async function viewCourses() {
     const cs = await KANZ.allCourses();
+    if (!cs.length) return '<div class="screen fade-in">' + topbar(brandBlock()) +
+      '<div class="empty">مفيش كورسات منشورة لسه.<br>أول ما ينزل كورس هتلاقيه هنا.</div></div>' + tabbar('#/courses');
     return '<div class="screen fade-in">' +
       topbar('<div class="brand-txt"><div class="brand-name">الكورسات</div><div class="brand-sub">' + cs.length + ' كورس في ' + state.cats.length + ' مجالات</div></div>') +
       state.cats.map(c => {
         const list = cs.filter(x => x.cat === c.slug);
         return '<div class="sec"><h2>' + esc(c.name) + '</h2><a href="#/category/' + c.slug + '">' + list.length + ' كورس</a></div>' +
-          list.slice(0, 2).map(courseCard).join('');
+          (list.length ? list.slice(0, 2).map(courseCard).join('') : '<div class="empty-sm">مفيش كورسات في المجال ده لسه.</div>');
       }).join('') + '</div>' + tabbar('#/courses');
   }
 
@@ -777,8 +783,8 @@
       '<button class="btn" onclick="KANZUI.enroll(\'' + slug + '\')">' + (c.price > 0 ? 'اشترك · ' + money(c.price) : 'ابدأ مجانًا') + '</button></div></div>';
     const done = p.done.includes(i);
     const next = i + 1 < c.lessons.length ? i + 1 : null;
-    let files = [];
-    try { files = await KANZ.lessonFiles(slug, i); } catch (e) { files = []; }
+    let files = [], filesErr = null;
+    try { files = await KANZ.lessonFiles(slug, i); } catch (e) { filesErr = e; }
     let note = '';
     if (state.user) { try { note = await KANZ.note(slug, i); } catch (e) { note = ''; } }
     if (!note) { try { note = localStorage.getItem('kanz:note:' + slug + ':' + i) || ''; } catch (e) { } }
@@ -799,7 +805,8 @@
       '<div class="lpane hide" data-p="files">' + (files.length
         ? files.map(f => '<div class="lrow"><span class="num">' + ic('download') + '</span><span class="txt"><b>' + esc(f.name) + '</b><span>' + fileSize(f.size) + '</span></span>' +
           '<button class="btn line" style="width:auto;padding:7px 12px;font-size:11px" onclick="KANZUI.openFile(\'' + esc(f.path) + '\')">تحميل</button></div>').join('')
-        : '<div class="empty-sm">مفيش مرفقات على الدرس ده لسه.</div>') + '</div>' +
+        : (filesErr ? '<div class="empty-sm">مقدرناش نحمّل المرفقات دلوقتي. <a href="javascript:KANZUI.retry()" style="color:#247C75">حاول تاني</a></div>'
+          : '<div class="empty-sm">مفيش مرفقات على الدرس ده لسه.</div>')) + '</div>' +
       '<div class="lpane hide" data-p="notes"><textarea class="note-box" placeholder="اكتب ملاحظاتك على الدرس هنا..." oninput="KANZUI.saveNote(\'' + slug + '\',' + i + ',this.value)">' + esc(note) + '</textarea></div>' +
       (next != null ? '<button class="btn navy" onclick="location.hash=\'' + goL(next) + '\'">الدرس التالي</button><div style="height:10px"></div>' : '') +
       (preview ? '<div class="note">دي معاينة للمالك: الدرس بيتعرض زي ما الطالب هيشوفه بالظبط، ومفيش تقدم بيتسجل.</div>'
@@ -831,14 +838,17 @@
 
   let quizRun = null;
   async function loadQuiz(slug) {
-    let qs = null;
-    try { qs = await KANZ.quiz(slug); } catch (e) { qs = null; }
+    let qs = null, qErr = null;
+    try { qs = await KANZ.quiz(slug); } catch (e) { qErr = e; }
+    if (qErr && KANZ.mode === 'live') return { error: qErr };
     if (qs === null) return { list: quizOf(slug).map((q, i) => ({ id: 'local-' + i, question: q.q, options: q.o })), local: true };
     return { list: qs, local: false };
   }
 
   async function viewQuizzes() {
     const cs = await KANZ.allCourses();
+    if (!cs.length) return '<div class="screen fade-in">' + topbar(brandBlock()) +
+      '<div class="empty">مفيش كورسات لسه، فأكيد مفيش اختبارات.</div></div>' + tabbar('#/quizzes');
     return '<div class="screen fade-in">' + topbar(brandBlock()) +
       '<div class="greet" style="padding-bottom:6px"><h1>الاختبارات</h1><p>اختبر نفسك بعد كل كورس، ولو عدّيت بتاخد شهادة.</p></div>' +
       cs.map(c => '<a class="quiz-row" href="#/quiz/' + c.slug + '"><div class="ic">' + ic('quiz') + '</div>' +
@@ -851,6 +861,7 @@
     const c = await KANZ.course(slug);
     if (!c) return notFound();
     const q = await loadQuiz(slug);
+    if (q.error) return loadErr(q.error);
     const head = topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/course/' + slug + '\'">' + ic('back') + '</button>' +
       '<div class="brand-txt"><div class="brand-name">اختبار الكورس</div><div class="brand-sub">' + esc(c.title) + '</div></div></div>');
     if (!q.list.length) {
@@ -916,8 +927,9 @@
   async function viewCert(slug) {
     const c = await KANZ.course(slug);
     if (!c) return notFound();
-    let rec = null;
-    try { rec = await KANZ.certificate(slug); } catch (e) { }
+    let rec = null, certErr = null;
+    try { rec = await KANZ.certificate(slug); } catch (e) { certErr = e; }
+    if (!rec && certErr && /اتصال|الشبكة/i.test(certErr.message || '')) return loadErr(certErr);
     if (!rec) {
       let done = 0;
       try { done = (await KANZ.done(slug)).length; } catch (e) { }
@@ -947,10 +959,10 @@
   }
 
   async function viewCertPrint(slug) {
-    let c = null, rec = null;
+    let c = null, rec = null, certErr = null;
     try { c = await KANZ.course(slug); } catch (e) { }
-    try { rec = await KANZ.certificate(slug); } catch (e) { }
-    if (!rec) return notFound();
+    try { rec = await KANZ.certificate(slug); } catch (e) { certErr = e; }
+    if (!rec) return certErr ? loadErr(certErr) : notFound();
     const name = rec.full_name || rec.name || 'طالب كنوز';
     const title = rec.course_title || rec.title || (c && c.title) || '';
     const when = new Date(rec.issued_at || rec.date || Date.now());
@@ -972,7 +984,7 @@
   async function viewVerify(code) {
     const clean = String(code || '').trim().toUpperCase();
     let rec = null;
-    if (clean) { try { rec = await KANZ.verifyCertificate(clean); } catch (e) { } }
+    if (clean) { try { rec = await KANZ.verifyCertificate(clean); } catch (e) { rec = { unavailable: true }; } }
     let box = '';
     if (clean) {
       if (rec && rec.unavailable) {
@@ -1078,6 +1090,7 @@
       '<div class="profile" style="margin:0;flex-direction:column;align-items:flex-start;gap:2px;padding:14px"><span>كورساتي</span><b style="font-size:22px">' + rows.length + '</b></div>' +
       '<div class="profile" style="margin:0;flex-direction:column;align-items:flex-start;gap:2px;padding:14px"><span>دروس خلصتها</span><b style="font-size:22px">' + totalDone + '</b></div></div>' +
       '<div class="sec"><h2>كورساتي</h2><a href="#/courses">زوّد</a></div>' +
+      (rows.length ? '' : '<div class="empty-sm">لسه مشترك في كورس. اختار كورس وابدأ من «كل الكورسات».</div>') +
       rows.map(p => '<a class="course-card" href="#/course/' + p.course.slug + '">' +
         '<div class="cover" style="background:linear-gradient(135deg,' + catBySlug(p.course.cat).color + ',#D6AC55)">' + ic(catBySlug(p.course.cat).icon) + '</div>' +
         '<div class="body"><h3>' + esc(p.course.title) + '</h3><div class="meta">' + p.done.length + ' من ' + p.total + ' درس</div>' +
@@ -1105,6 +1118,18 @@
     return '<a class="fab-home" href="#/home" aria-label="الرئيسية" title="الرئيسية">' + ic('home') + '</a>';
   };
   const notFound = () => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty">الصفحة مش موجودة. <a href="#/home" style="color:#247C75">الرئيسية</a></div></div>';
+
+  /* شاشة فشل التحميل: بتفرّق بين «الصفحة مش موجودة» و«مقدرناش نوصل للسيرفر» */
+  const loadErr = (e) => {
+    const msg = (e && e.message) || 'حصلت مشكلة في الاتصال.';
+    const offline = /اتصال|الشبكة|fetch|network/i.test(msg);
+    return '<div class="screen fade-in">' + topbar(brandBlock()) +
+      '<div class="empty" style="padding-top:46px">' + ic(offline ? 'globe' : 'lock') +
+      '<h2 style="margin:12px 0 6px;font-size:17px">' + (offline ? 'مفيش اتصال بالنت' : 'مقدرناش نحمّل الصفحة') + '</h2>' +
+      '<p style="margin:0 0 18px;line-height:1.8">' + esc(msg) + '</p>' +
+      '<button class="btn" style="max-width:230px;margin:0 auto" onclick="KANZUI.retry()">حاول تاني</button>' +
+      '<div style="height:10px"></div><a class="btn ghost2" href="#/home" style="max-width:230px;margin:0 auto">رجوع للرئيسية</a></div></div>';
+  };
 
   /* ---------------- المعلمون ---------------- */
   async function teacherOk() {
@@ -1265,6 +1290,7 @@
       const box = document.getElementById('app');
       if (box && !box.querySelector('.screen')) box.innerHTML = '<div class="screen"><div class="skeleton" style="margin-top:60px"></div><div class="skeleton"></div></div>';
     }, 220);
+    const slowTimer = setTimeout(() => { document.body.classList.add('is-loading'); }, 240);
     const hash = location.hash.replace(/^#/, '') || '/home';
     const parts = hash.split('/').filter(Boolean);
     const page = parts[0] || 'home';
@@ -1351,6 +1377,8 @@
         '</div></div>';
     }
     clearTimeout(loadTimer);
+    clearTimeout(slowTimer);
+    document.body.classList.remove('is-loading');
     app.innerHTML = (html || '') + fabFor(page, parts);
     window.scrollTo(0, 0);
     if (page === 'cert' && parts[2] === 'print') setTimeout(function () { try { window.print(); } catch (e) { } }, 600);
@@ -1359,6 +1387,7 @@
   /* ---------------- actions ---------------- */
   const UI = {
     toast,
+    retry() { render(); },
     async answer(i, k) {
       if (!quizRun) return;
       quizRun.answers[quizRun.list[i].id] = k;
@@ -1479,6 +1508,12 @@
       if (box) box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === v));
       state['cat_' + kind] = v;
     },
+    /* بعد الحفظ أو الحذف: لو إحنا أصلاً على قائمة المجالات، لازم نعيد رسمها فوراً
+       (تغيير الهاش لنفس الصفحة مابيعملش تحديث) */
+    goList() {
+      if (location.hash === '#/admin/categories') render();
+      else location.hash = '#/admin/categories';
+    },
     async saveCategory(isNew) {
       const v = (id) => ((document.getElementById(id) || {}).value || '').trim();
       const name = v('c-name');
@@ -1495,12 +1530,12 @@
         await KANZ.saveCategory(payload, isNew);
         state.cats = await KANZ.categories();
         toast(isNew ? 'تمت إضافة المجال' : 'تم حفظ التعديلات');
-        location.hash = '#/admin/categories';
+        goList();
       } catch (e) { toast(e.message); }
     },
     async delCategory(slug) {
       if (!confirm('هتحذف المجال ده؟')) return;
-      try { await KANZ.deleteCategory(slug); state.cats = await KANZ.categories(); toast('اتحذف'); location.hash = '#/admin/categories'; }
+      try { await KANZ.deleteCategory(slug); state.cats = await KANZ.categories(); toast('اتحذف'); goList(); }
       catch (e) { toast(e.message); }
     },
     async askRequest(slug, kind) {
@@ -1751,17 +1786,21 @@
     },
     async enroll(slug) {
       if (!state.user) { toast('سجّل دخول الأول'); location.hash = '#/login'; return; }
-      await KANZ.enroll(slug); toast('تم الاشتراك، يلا نبدأ'); render();
+      try { await KANZ.enroll(slug); toast('تم الاشتراك، يلا نبدأ'); render(); }
+      catch (e) { toast(e.message || 'مقدرناش نسجل اشتراكك. جرب تاني.'); }
     },
     async courseCta(slug, nextIdx) {
-      const c = await KANZ.course(slug);
-      const enrolled = await KANZ.isEnrolled(slug);
-      if (!enrolled && c.price > 0) return UI.enroll(slug);
-      location.hash = '#/lesson/' + slug + '/' + nextIdx;
+      try {
+        const c = await KANZ.course(slug);
+        const enrolled = await KANZ.isEnrolled(slug);
+        if (!enrolled && c && c.price > 0) return UI.enroll(slug);
+        location.hash = '#/lesson/' + slug + '/' + nextIdx;
+      } catch (e) { toast(e.message || 'مقدرناش نفتح الدرس. جرب تاني.'); }
     },
     async complete(slug, idx) {
       if (!state.user) { toast('سجّل دخول الأول'); location.hash = '#/login'; return; }
-      await KANZ.complete(slug, idx); toast('تمام، اتسجل إنك خلصت الدرس'); render();
+      try { await KANZ.complete(slug, idx); toast('تمام، اتسجل إنك خلصت الدرس'); render(); }
+      catch (e) { toast(e.message || 'مقدرناش نسجل إنك خلصت الدرس. جرب تاني.'); }
     },
     searchNow() {
       const q = (document.getElementById('q') || {}).value || '';
@@ -1882,6 +1921,16 @@
         '<button class="btn sm" style="max-width:220px;margin:0 auto" onclick="location.reload()">حاول تاني</button></div></div>';
       return;
     }
+    /* شريط «مفيش نت» + تحديث تلقائي أول ما الشبكة ترجع */
+    const netbar = () => {
+      let b = document.getElementById('netbar');
+      if (navigator.onLine === false) {
+        if (!b) { b = document.createElement('div'); b.id = 'netbar'; b.className = 'netbar'; b.textContent = 'مفيش اتصال بالنت — أول ما الشبكة ترجع الصفحة هتتحدث لوحدها'; document.body.appendChild(b); }
+      } else if (b) { b.remove(); }
+    };
+    window.addEventListener('online', () => { netbar(); render(); });
+    window.addEventListener('offline', netbar);
+    netbar();
     window.addEventListener('hashchange', render);
     if (!location.hash) {
       let seen = false;

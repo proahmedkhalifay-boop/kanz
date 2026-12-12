@@ -627,3 +627,12 @@ body{background:var(--bg);color:var(--ink)}
   .print-cert{box-shadow:none;border:1px solid #E9E1CC;border-radius:0;padding:60px 40px;margin:0 auto;max-width:720px}
   @page{size:A4 landscape;margin:12mm}
 }
+
+/* ---------- حالات التحميل والأخطاء (v66) ---------- */
+body.is-loading::before{content:'';position:fixed;top:0;left:0;right:0;height:3px;z-index:60;background:linear-gradient(90deg,#247C75,#D6AC55,#247C75);background-size:200% 100%;animation:loadbar 1s linear infinite}
+@keyframes loadbar{from{background-position:200% 0}to{background-position:0 0}}
+.loadwarn{display:flex;gap:8px;align-items:flex-start;background:#FFF6E6;border:1px solid #F0DDB4;color:#7A5A17;border-radius:14px;padding:11px 12px;font-size:12px;line-height:1.7;margin-bottom:14px}
+.loadwarn svg{width:17px;height:17px;flex:0 0 auto;margin-top:2px}
+.loadwarn span{flex:1}
+.linkbtn{display:inline-block;margin-inline-start:6px;color:#247C75;font-weight:700;text-decoration:underline;font-size:12px;padding:0;background:none}
+.netbar{position:fixed;bottom:0;left:0;right:0;z-index:70;background:#C0563B;color:#fff;text-align:center;font-size:12px;padding:9px 12px;line-height:1.5}
