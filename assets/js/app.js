@@ -135,7 +135,11 @@
     let list = [], mine = null;
     try { list = await KANZ.reviews(slug); } catch (e) { list = []; }
     if (state.user) { try { mine = await KANZ.myReview(slug); } catch (e) { mine = null; } }
-    const r = rateInfo(slug);
+    /* المتوسط بيتحسب من القايمة الطازة، مش من نسخة محفوظة من أول فتح التطبيق،
+       عشان لو المالك أخفى تعليق الرقم يتغير على طول */
+    const r = list.length
+      ? { count: list.length, avg: Math.round(list.reduce((a, x) => a + (x.stars || 0), 0) / list.length * 10) / 10 }
+      : rateInfo(slug);
     const stars = (n, cls) => Array.from({ length: 5 }, (_, i) => '<span class="' + (cls || '') + (i < n ? ' on' : '') + '">' + ic('star') + '</span>').join('');
     const canRate = !!enrolled && !!state.user;
     return '<div class="sec"><h2>تقييمات الطلبة</h2><span class="link">' + (r.count || 0) + '</span></div>' +
@@ -626,7 +630,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v71</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v72</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1696,7 +1700,11 @@
       } catch (e) { toast(e.message || 'مقدرناش نحفظ التقييم'); }
     },
     async hideReview(id, hidden) {
-      try { await KANZ.hideReview(id, hidden); toast(hidden ? 'التعليق اتخبى' : 'التعليق رجع ظاهر'); render(); }
+      try {
+        await KANZ.hideReview(id, hidden);
+        try { state.ratings = await KANZ.ratings(); } catch (e) { }
+        toast(hidden ? 'التعليق اتخبى' : 'التعليق رجع ظاهر'); render();
+      }
       catch (e) { toast(e.message || 'مش مسموح'); }
     },
     async pickCover(slug, input) {
