@@ -1,9 +1,9 @@
 /* كنوز — كاش بسيط عشان التطبيق يفتح بسرعة وبدون إنترنت للواجهة */
-const CACHE = 'kanz-v47';
+const CACHE = 'kanz-v48';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './assets/css/app.css',
-  './assets/js/config.js', './assets/js/data.js', './assets/js/store.js', './assets/js/app.js',
+  './assets/js/config.js', './assets/js/data.js', './assets/js/store.js', './assets/js/app.js', './assets/js/refresh.js', './refresh.html',
   './assets/fonts/cairo-arabic.woff2', './assets/fonts/cairo-latin.woff2',
   './assets/img/icon-192.png', './assets/img/icon-512.png', './assets/img/favicon.png'
 ];

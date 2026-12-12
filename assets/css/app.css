@@ -552,3 +552,7 @@ body{background:var(--bg);color:var(--ink)}
 .credit svg{width:14px;height:14px;flex:none;margin-top:2px;color:#8A6A22}
 .credit b{color:#101B32;font-weight:700}
 .credit a{color:#247C75;font-weight:700}
+/* زر عائم للرجوع للرئيسية من أي شاشة داخلية */
+.fab-home{position:fixed;inset-inline-start:14px;bottom:92px;width:46px;height:46px;border-radius:16px;background:#101B32;color:#F5F2EA;display:grid;place-items:center;box-shadow:0 10px 22px rgba(16,27,50,.26);z-index:45;border:1px solid rgba(214,172,85,.35)}
+.fab-home svg{width:20px;height:20px;stroke:#E9C983}
+.fab-home:active{transform:scale(.94)}

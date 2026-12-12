@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كنوز — تحديث المحتوى</title>
+<link rel="stylesheet" href="assets/css/app.css?v=48">
+<style>
+ body{padding:18px 14px 30px}
+ .box{background:#fff;border-radius:20px;padding:16px;box-shadow:0 10px 26px rgba(16,27,50,.08);margin-bottom:12px}
+ h1{font-family:Amiri,serif;font-size:22px;margin:0 0 10px;color:#101B32}
+ p,li{font-size:13px;line-height:1.9;color:#3A4256;margin:0 0 8px}
+ .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:0 6px 16px rgba(16,27,50,.05)}
+ .row b{font-size:13px}
+ .row span{font-size:11px;color:#6E7688}
+ .n{width:28px;height:28px;border-radius:10px;background:#F1F5FB;color:#6E7688;font-size:12px;font-weight:800;display:grid;place-items:center}
+ .btn{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-family:Cairo,sans-serif;font-size:15px;font-weight:800;color:#fff;background:linear-gradient(135deg,#E9C983,#C99C43);margin-top:12px}
+ .btn[disabled]{opacity:.6}
+ .ok{background:rgba(36,124,117,.10);color:#1E6B65;border-radius:14px;padding:12px;font-size:13px;line-height:1.9;margin-top:12px}
+ .bad{background:rgba(192,86,59,.10);color:#B4472C;border-radius:14px;padding:12px;font-size:13px;line-height:1.9;margin-top:12px}
+ .pill{display:inline-block;background:rgba(192,86,59,.12);color:#B4472C;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;margin:2px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>تحديث المحتوى</h1>
+  <p id="status">بنتأكد إنك المالك...</p>
+  <div id="plan"></div>
+  <button class="btn" id="go" style="display:none">ابدأ التحديث</button>
+  <div id="out"></div>
+</div>
+
+<script src="assets/js/config.js?v=48"></script>
+<script src="assets/js/refresh.js?v=48"></script>
+<script>
+(function () {
+  var cfg = window.KANZ_CONFIG || {};
+  var URL_ = cfg.SUPABASE_URL, KEY = cfg.SUPABASE_ANON_KEY;
+  var plan = window.KANZ_REFRESH;
+  var st = document.getElementById('status'), out = document.getElementById('out'), go = document.getElementById('go');
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function token() {
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf('-auth-token') > -1) {
+          var v = JSON.parse(localStorage.getItem(k));
+          var t = v && (v.access_token || (v.currentSession && v.currentSession.access_token));
+          if (t) return t;
+        }
+      }
+    } catch (e) { }
+    return null;
+  }
+  function api(path, opts) {
+    opts = opts || {};
+    var h = { apikey: KEY, Authorization: 'Bearer ' + (opts.token || token() || KEY) };
+    if (opts.body) h['Content-Type'] = 'application/json';
+    if (opts.headers) for (var k in opts.headers) h[k] = opts.headers[k];
+    return fetch(URL_ + path, { method: opts.method || 'GET', headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { } if (!r.ok) throw new Error((j && j.message) || ('HTTP ' + r.status)); return j; }); });
+  }
+  if (!plan) { st.textContent = 'خطة التحديث مش موجودة.'; return; }
+  if (!token()) { st.innerHTML = 'لازم تكون مسجل دخول بحساب المالك في التطبيق على نفس المتصفح، وبعدها افتح الصفحة دي تاني.'; return; }
+  api('/rest/v1/rpc/is_owner', { method: 'POST', body: {} }).then(function (r) {
+    if (r !== true) { st.textContent = 'الصفحة دي للمالك بس.'; return; }
+    var total = plan.courses.reduce(function (n, c) { return n + c.lessons.length; }, 0);
+    st.innerHTML = 'هيتحدث <b>' + plan.courses.length + '</b> كورس (اسم المدرب + نبذة + <b>' + total + '</b> درس عربي مرخّص CC BY)، وهيتشال <b>' + plan.remove.length + '</b> كورس.';
+    document.getElementById('plan').innerHTML =
+      plan.courses.map(function (c) {
+        return '<div class="row"><span class="n">' + c.lessons.length + '</span><div><b>' + esc(c.instructor_name) + '</b><br><span>' + esc(c.slug) + '</span></div></div>';
+      }).join('') +
+      '<div style="margin-top:8px">هيتشالوا: ' + plan.remove.map(function (s) { return '<span class="pill">' + esc(s) + '</span>'; }).join(' ') + '</div>';
+    go.style.display = 'block';
+  }).catch(function (e) { st.textContent = 'مقدرناش نتأكد من الصلاحية: ' + e.message; });
+
+  go.addEventListener('click', function () {
+    if (!confirm('هيتم تحديث ' + plan.courses.length + ' كورس وحذف ' + plan.remove.length + ' كورس. نكمل؟')) return;
+    go.disabled = true; go.textContent = 'بيشتغل...';
+    var done = { courses: 0, lessons: 0, removed: 0 };
+    function step(i) {
+      if (i >= plan.courses.length) return removeStep(0);
+      var c = plan.courses[i];
+      out.innerHTML = '<div class="ok">تم ' + done.courses + ' من ' + plan.courses.length + ' كورس · ' + done.lessons + ' درس</div>';
+      api('/rest/v1/courses?slug=eq.' + encodeURIComponent(c.slug) + '&select=id').then(function (rows) {
+        if (!rows || !rows.length) return step(i + 1);
+        var id = rows[0].id;
+        return api('/rest/v1/courses?slug=eq.' + encodeURIComponent(c.slug), { method: 'PATCH', body: { instructor_name: c.instructor_name, instructor_bio: c.instructor_bio }, headers: { Prefer: 'return=minimal' } })
+          .then(function () { return api('/rest/v1/lessons?course_id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); })
+          .then(function () {
+            var body = c.lessons.map(function (l, k) { return { course_id: id, position: k + 1, title: l.t, youtube_id: l.yt, duration_minutes: l.m, is_free_preview: k === 0 }; });
+            return api('/rest/v1/lessons', { method: 'POST', body: body, headers: { Prefer: 'return=minimal' } });
+          })
+          .then(function () { done.courses++; done.lessons += c.lessons.length; step(i + 1); });
+      }).catch(fail);
+    }
+    function removeStep(j) {
+      if (j >= plan.remove.length) return finish();
+      api('/rest/v1/courses?slug=eq.' + encodeURIComponent(plan.remove[j]), { method: 'DELETE', headers: { Prefer: 'return=minimal' } })
+        .then(function () { done.removed++; removeStep(j + 1); }).catch(fail);
+    }
+    function finish() {
+      go.textContent = 'تم';
+      out.innerHTML = '<div class="ok"><b>خلص التحديث.</b><br>اتحدث ' + done.courses + ' كورس · اتكتب ' + done.lessons + ' درس · اتشال ' + done.removed + ' كورس.<br><a href="index.html#/admin/courses">شوف الكورسات</a></div>';
+    }
+    function fail(e) {
+      go.disabled = false; go.textContent = 'جرب تاني';
+      out.innerHTML = '<div class="bad"><b>وقف في النص:</b> ' + esc(e.message) + '<br>اللي خلص قبل كده اتحفظ، وتقدر تدوس تاني بأمان.</div>';
+    }
+    step(0);
+  });
+})();
+</script>
+</body>
+</html>

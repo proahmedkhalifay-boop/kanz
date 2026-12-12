@@ -445,7 +445,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v47</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v48</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -903,6 +903,12 @@
     return true;
   }
 
+  const INNER = ['course', 'lesson', 'preview', 'quiz', 'cert', 'verify', 'search', 'category', 'forgot', 'reset'];
+  const fabFor = (page, parts) => {
+    const inner = INNER.indexOf(page) > -1 || ((page === 'admin' || page === 'teacher') && parts[1]);
+    if (!inner) return '';
+    return '<a class="fab-home" href="#/home" aria-label="الرئيسية" title="الرئيسية">' + ic('home') + '</a>';
+  };
   const notFound = () => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty">الصفحة مش موجودة. <a href="#/home" style="color:#247C75">الرئيسية</a></div></div>';
 
   /* ---------------- المعلمون ---------------- */
@@ -1143,7 +1149,7 @@
         '</div></div>';
     }
     clearTimeout(loadTimer);
-    app.innerHTML = html || '';
+    app.innerHTML = (html || '') + fabFor(page, parts);
     window.scrollTo(0, 0);
   }
 
