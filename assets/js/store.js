@@ -94,34 +94,6 @@ window.KANZ = (function () {
       const rows = demo.adminRows(); const c = rows.find(x => x.slug === payload.course_slug);
       if (c) { c.lessons = c.lessons.filter(x => x.id !== payload.id).map((x, i) => ({ ...x, position: i + 1 })); write('kanz:admin', rows); }
     },
-    async suspendUser(id, until) {
-      const c = await loadSupabase();
-      const { error } = await c.rpc('owner_suspend_user', { target: id, until: until });
-      if (error) {
-        const m = String(error.message || '');
-        if (/owner_only/.test(m)) fail('الإيقاف للمالك بس.');
-        if (/cannot_suspend_self/.test(m)) fail('مش هينفع توقف حسابك إنت.');
-        fail(arError(m, error.code));
-      }
-      return true;
-    },
-    async reactivateUser(id) {
-      const c = await loadSupabase();
-      const { error } = await c.rpc('owner_reactivate_user', { target: id });
-      if (error) fail(arError(error.message, error.code));
-      return true;
-    },
-    async deleteUser(id) {
-      const c = await loadSupabase();
-      const { error } = await c.rpc('owner_delete_user', { target: id });
-      if (error) {
-        const m = String(error.message || '');
-        if (/owner_only/.test(m)) fail('الحذف للمالك بس.');
-        if (/cannot_delete_self/.test(m)) fail('مش هينفع تحذف حسابك إنت.');
-        fail(arError(m, error.code));
-      }
-      return true;
-    },
     async deleteUser() { fail('حذف الحسابات بيشتغل على قاعدة البيانات بس.'); },
     async suspendUser() { fail('الإيقاف بيشتغل على قاعدة البيانات بس.'); },
     async reactivateUser() { fail('الإيقاف بيشتغل على قاعدة البيانات بس.'); },
@@ -242,30 +214,6 @@ window.KANZ = (function () {
     async pendingCourses() {
       return demo.adminRows().filter(x => x.status === 'pending')
         .map(c => ({ ...c, lessons_count: (c.lessons || []).length, instructor_name: c.instructor_name || 'معلم' }));
-    },
-    async requestCourse(slug, kind, note) {
-      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
-      const { error } = await c.from('course_requests').insert({ course_slug: slug, teacher_id: u.id, kind: kind, note: note || null });
-      if (error) fail(arError(error.message, error.code));
-      return true;
-    },
-    async myRequests() {
-      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
-      const { data, error } = await c.from('course_requests').select('*').eq('teacher_id', u.id).order('created_at', { ascending: false });
-      if (error) return [];
-      return data || [];
-    },
-    async pendingRequests() {
-      const c = await loadSupabase();
-      const { data, error } = await c.from('course_requests').select('*, courses(title)').eq('status', 'pending').order('created_at', { ascending: true });
-      if (error) fail(arError(error.message, error.code));
-      return (data || []).map(x => ({ ...x, course_title: (x.courses && x.courses.title) || x.course_slug }));
-    },
-    async decideRequest(id, status, note) {
-      const c = await loadSupabase();
-      const { error } = await c.from('course_requests').update({ status: status, decided_at: new Date().toISOString(), note: note || null }).eq('id', id);
-      if (error) fail(arError(error.message, error.code));
-      return true;
     },
     async requestCourse(slug, kind, note) {
       const list = read('kanz:requests', []);
@@ -664,6 +612,58 @@ window.KANZ = (function () {
       const { data, error } = await c.from('profiles').select('id, full_name, role, suspended_until, created_at').order('created_at', { ascending: false }).limit(200);
       if (error) fail(arError(error.message, error.code));
       return data || [];
+    },
+    async suspendUser(id, until) {
+      const c = await loadSupabase();
+      const { error } = await c.rpc('owner_suspend_user', { target: id, until: until });
+      if (error) {
+        const m = String(error.message || '');
+        if (/owner_only/.test(m)) fail('الإيقاف للمالك بس.');
+        if (/cannot_suspend_self/.test(m)) fail('مش هينفع توقف حسابك إنت.');
+        fail(arError(m, error.code));
+      }
+      return true;
+    },
+    async reactivateUser(id) {
+      const c = await loadSupabase();
+      const { error } = await c.rpc('owner_reactivate_user', { target: id });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async deleteUser(id) {
+      const c = await loadSupabase();
+      const { error } = await c.rpc('owner_delete_user', { target: id });
+      if (error) {
+        const m = String(error.message || '');
+        if (/owner_only/.test(m)) fail('الحذف للمالك بس.');
+        if (/cannot_delete_self/.test(m)) fail('مش هينفع تحذف حسابك إنت.');
+        fail(arError(m, error.code));
+      }
+      return true;
+    },
+    async requestCourse(slug, kind, note) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const { error } = await c.from('course_requests').insert({ course_slug: slug, teacher_id: u.id, kind: kind, note: note || null });
+      if (error) fail(arError(error.message, error.code));
+      return true;
+    },
+    async myRequests() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
+      const { data, error } = await c.from('course_requests').select('*').eq('teacher_id', u.id).order('created_at', { ascending: false });
+      if (error) return [];
+      return data || [];
+    },
+    async pendingRequests() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('course_requests').select('*, courses(title)').eq('status', 'pending').order('created_at', { ascending: true });
+      if (error) fail(arError(error.message, error.code));
+      return (data || []).map(x => ({ ...x, course_title: (x.courses && x.courses.title) || x.course_slug }));
+    },
+    async decideRequest(id, status, note) {
+      const c = await loadSupabase();
+      const { error } = await c.from('course_requests').update({ status: status, decided_at: new Date().toISOString(), note: note || null }).eq('id', id);
+      if (error) fail(arError(error.message, error.code));
+      return true;
     },
     async adminStudents() { return await live.adminUsers(); },
     async adminCategories() {
