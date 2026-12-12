@@ -626,7 +626,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v67</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v68</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -1120,15 +1120,15 @@
   const notFound = () => '<div class="screen fade-in">' + topbar(brandBlock()) + '<div class="empty">الصفحة مش موجودة. <a href="#/home" style="color:#247C75">الرئيسية</a></div></div>';
 
   /* شاشة فشل التحميل: بتفرّق بين «الصفحة مش موجودة» و«مقدرناش نوصل للسيرفر» */
-  const loadErr = (e) => {
+  const loadErr = (e, hard) => {
     const msg = (e && e.message) || 'حصلت مشكلة في الاتصال.';
     const offline = /اتصال|الشبكة|السيرفر|الإنترنت|النت|fetch|network/i.test(msg);
     return '<div class="screen fade-in">' + topbar(brandBlock()) +
       '<div class="empty" style="padding-top:46px">' + ic(offline ? 'globe' : 'lock') +
       '<h2 style="margin:12px 0 6px;font-size:17px">' + (offline ? 'مفيش اتصال بالنت' : 'مقدرناش نحمّل الصفحة') + '</h2>' +
       '<p style="margin:0 0 18px;line-height:1.8">' + esc(msg) + '</p>' +
-      '<button class="btn" style="max-width:230px;margin:0 auto" onclick="KANZUI.retry()">حاول تاني</button>' +
-      '<div style="height:10px"></div><a class="btn ghost2" href="#/home" style="max-width:230px;margin:0 auto">رجوع للرئيسية</a></div></div>';
+      '<button class="btn" style="max-width:230px;margin:0 auto" onclick="' + (hard ? 'location.reload()' : 'KANZUI.retry()') + '">حاول تاني</button>' +
+      (hard ? '' : '<div style="height:10px"></div><a class="btn ghost2" href="#/home" style="max-width:230px;margin:0 auto">رجوع للرئيسية</a>') + '</div></div>';
   };
 
   /* ---------------- المعلمون ---------------- */
@@ -1909,10 +1909,7 @@
       let remember = '1'; try { remember = localStorage.getItem('kanz:remember') || '1'; } catch (e) { }
       if (remember === '0' && state.user) { try { await KANZ.signOut(); } catch (e) { } state.user = null; state.owner = false; state.role = 'student'; }
     } catch (e) {
-      app.innerHTML = '<div class="screen">' + topbar(brandBlock()) +
-        '<div class="empty" style="padding-top:50px">' + ic('lock') +
-        '<p style="margin:14px 0">' + esc(e.message || 'حصلت مشكلة في الاتصال.') + '</p>' +
-        '<button class="btn sm" style="max-width:220px;margin:0 auto" onclick="location.reload()">حاول تاني</button></div></div>';
+      app.innerHTML = loadErr(e, true);
       return;
     }
     /* شريط «مفيش نت» + تحديث تلقائي أول ما الشبكة ترجع */
