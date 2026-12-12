@@ -137,7 +137,7 @@
       '<input type="file" id="f-cover" accept="image/*" style="display:none" onchange="KANZUI.pickCover(\'' + esc(c.slug) + '\', this)">' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
       '<button class="btn line" onclick="document.getElementById(\'f-cover\').click()">' + ic('plus') + ' ' + (url ? 'تغيير الصورة' : 'ارفع صورة') + '</button>' +
-      (url ? '<button class="btn ghost2" style="flex:0 0 118px" onclick="KANZUI.removeCover(\'' + esc(c.slug) + '\')">' + ic('trash') + ' شيل الصورة</button>' : '') +
+      (url ? '<button class="btn ghost2" style="flex:0 0 auto;white-space:nowrap;padding-left:14px;padding-right:14px" onclick="KANZUI.removeCover(\'' + esc(c.slug) + '\')">' + ic('trash') + ' شيل الصورة</button>' : '') +
       '</div><div class="note">صورة JPG أو PNG أو WEBP، أقصى حجم ٨ ميجا. لو مفيش صورة، الكورس بياخد رسمة المجال.</div></div>';
   };
 
@@ -470,7 +470,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v55</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v56</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -572,7 +572,7 @@
     const go = (i) => preview ? '#/preview/' + slug + '/' + i : '#/lesson/' + slug + '/' + i;
     const locked = (i) => !unlocked(c, i, enrolled);
     return '<div class="fade-in">' +
-      '<div class="hero"><div class="rings"><i style="width:210px;height:210px;top:-40px;left:-60px"></i><i style="width:300px;height:300px;top:-90px;left:-110px"></i></div>' +
+      '<div class="hero' + (state.covers && state.covers[c.slug] ? ' has-cover' : '') + '"' + (state.covers && state.covers[c.slug] ? ' style="background-image:linear-gradient(180deg,rgba(11,18,32,.55),rgba(11,18,32,.86)),url(\'' + esc(state.covers[c.slug]) + '\');background-size:cover;background-position:center"' : '') + '><div class="rings"><i style="width:210px;height:210px;top:-40px;left:-60px"></i><i style="width:300px;height:300px;top:-90px;left:-110px"></i></div>' +
       '<div class="hero-top"><div style="display:flex;gap:8px"><button class="round" onclick="KANZUI.toast(\'اللينك اتنسخ\')">' + ic('share') + '</button>' +
       '<button class="round" onclick="KANZUI.toast(\'الكورس اتحفظ\')">' + ic('bookmark') + '</button></div>' +
       '<div class="hero-brand">' + '<svg viewBox="0 0 24 24" width="18" height="18"><rect x="3.6" y="6.4" width="16.8" height="5.2" rx="2.2" fill="#101B32"/><rect x="3.6" y="12.7" width="16.8" height="5.4" rx="2.2" fill="#101B32"/><rect x="10.5" y="9.4" width="3" height="6.2" rx="1.5" fill="#D6AC55"/></svg> كنوز</div>' +
