@@ -1,5 +1,5 @@
 /* كنوز — كاش بسيط عشان التطبيق يفتح بسرعة وبدون إنترنت للواجهة */
-const CACHE = 'kanz-v68';
+const CACHE = 'kanz-v69';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './assets/css/app.css',

@@ -275,9 +275,9 @@
       (img ? '<button class="btn ghost2" style="width:auto;padding:8px 12px;font-size:12px" onclick="KANZUI.removeAvatar()">' + ic('trash') + ' شيلها</button>' : '') +
       '</div></div>' +
       '<textarea id="f-bio" class="note-box" placeholder="اكتب نبذة قصيرة عنك للطلبة...">' + esc(bio) + '</textarea>' +
-      '<div style="display:flex;gap:8px;margin-top:8px">' +
+      '<div class="arow">' +
       '<button class="btn" onclick="KANZUI.saveTeacherProfile()">حفظ النبذة</button>' +
-      '<button class="btn ghost2" style="flex:0 0 auto;padding-inline:14px" onclick="location.hash=\'#/t/' + state.user.id + '\'">شوف صفحتي</button>' +
+      '<button class="btn ghost2" onclick="location.hash=\'#/t/' + state.user.id + '\'">شوف صفحتي</button>' +
       '</div><div class="note">الصفحة دي ليها لينك تبعته لأي حد: ' + esc(link) + '</div></div>';
   }
 
@@ -626,7 +626,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v68</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v69</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
