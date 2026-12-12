@@ -120,6 +120,34 @@ window.KANZ = (function () {
     /* ---------- ملفات الدروس (وضع التجربة) ---------- */
     async lessonFiles() { return []; },
     /* ---------- غلاف الكورس (وضع التجربة: الصورة بتتحفظ في المتصفح) ---------- */
+    /* ---------- الكوبونات والإحصائيات (وضع التجربة) ---------- */
+    async coupons() { try { return JSON.parse(localStorage.getItem('kanz:coupons') || '[]'); } catch (e) { return []; } },
+    async saveCoupon(row, isNew) {
+      const list = await demo.coupons();
+      const code = String(row.code || '').trim().toUpperCase();
+      if (!code) fail('اكتب كود الكوبون.');
+      if (!row.percent || row.percent < 1 || row.percent > 100) fail('نسبة الخصم من ١ لـ ١٠٠.');
+      const i = list.findIndex(x => x.code === code);
+      const rec = { code: code, percent: row.percent, max_uses: row.max_uses || null, uses: i > -1 ? list[i].uses : 0, active: row.active !== false, expires_at: row.expires_at || null };
+      if (i > -1) list[i] = rec; else list.push(rec);
+      localStorage.setItem('kanz:coupons', JSON.stringify(list));
+      return true;
+    },
+    async deleteCoupon(code) {
+      const list = (await demo.coupons()).filter(x => x.code !== code);
+      localStorage.setItem('kanz:coupons', JSON.stringify(list));
+      return true;
+    },
+    async redeemCoupon(code) {
+      const list = await demo.coupons();
+      const c = list.find(x => x.code === String(code || '').trim().toUpperCase());
+      if (!c) fail('الكود ده مش موجود.');
+      if (!c.active) fail('الكوبون ده موقوف.');
+      if (c.max_uses && c.uses >= c.max_uses) fail('الكوبون خلص.');
+      return { ok: true, percent: c.percent, code: c.code };
+    },
+    async recordView() { return true; },
+    async stats() { return { students: 0, courses: 0, lessons: 0, views: 0, top: [] }; },
     /* ---------- صفحة المعلم العامة (وضع التجربة) ---------- */
     async teacherPublic(id) {
       try { const m = JSON.parse(localStorage.getItem('kanz:teachers') || '{}'); return m[id] || null; } catch (e) { return null; }
@@ -525,6 +553,83 @@ window.KANZ = (function () {
       const { data, error } = await c.from('lesson_files').select('*').eq('course_slug', slug).eq('lesson_position', pos).order('created_at', { ascending: true });
       netFail(error);
       return data || [];
+    },
+    /* ---------- الكوبونات ---------- */
+    async coupons() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('coupons').select('code, percent, max_uses, uses, active, expires_at, created_at').order('created_at', { ascending: false }).limit(200);
+      if (error) return [];
+      return data || [];
+    },
+    async saveCoupon(row, isNew) {
+      const c = await loadSupabase();
+      const code = String(row.code || '').trim().toUpperCase();
+      if (!code) fail('اكتب كود الكوبون.');
+      if (!row.percent || row.percent < 1 || row.percent > 100) fail('نسبة الخصم من ١ لـ ١٠٠.');
+      const payload = { code: code, percent: Number(row.percent), max_uses: row.max_uses ? Number(row.max_uses) : null, active: row.active !== false };
+      if (row.expires_at) payload.expires_at = row.expires_at;
+      const { error } = isNew
+        ? await c.from('coupons').insert(payload)
+        : await c.from('coupons').update(payload).eq('code', code);
+      if (error) {
+        if (/duplicate key/i.test(error.message || '')) fail('الكود ده مستخدم قبل كده.');
+        fail(arError(error.message, error.code));
+      }
+      return true;
+    },
+    async deleteCoupon(code) {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('coupons').delete().eq('code', code).select('code');
+      if (error) fail(arError(error.message, error.code));
+      if (!data || !data.length) fail('مقدرناش نحذف الكوبون.');
+      return true;
+    },
+    async redeemCoupon(code) {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('redeem_coupon', { p_code: String(code || '').trim() });
+      if (error) fail(arError(error.message, error.code));
+      if (!data || !data.ok) {
+        const why = (data && data.reason) || '';
+        if (why === 'not_found') fail('الكود ده مش موجود.');
+        if (why === 'inactive') fail('الكوبون ده موقوف.');
+        if (why === 'expired') fail('الكوبون ده انتهت مدته.');
+        if (why === 'used_up') fail('الكوبون ده خلص.');
+        fail('الكوبون مش صالح.');
+      }
+      return data;
+    },
+    /* ---------- مشاهدات وإحصائيات ---------- */
+    async recordView(slug) {
+      const c = await loadSupabase();
+      try {
+        const key = 'kanz:viewed:' + slug;
+        if (sessionStorage.getItem(key)) return true;
+        sessionStorage.setItem(key, '1');
+        const u = await live.user();
+        await c.from('course_views').insert({ course_slug: slug, user_id: u ? u.id : null });
+      } catch (e) { }
+      return true;
+    },
+    async stats() {
+      const c = await loadSupabase();
+      const out = { students: 0, courses: 0, lessons: 0, views: 0, top: [] };
+      const [{ count: students }, { count: courses }, { count: lessons }] = await Promise.all([
+        c.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
+        c.from('courses').select('*', { count: 'exact', head: true }),
+        c.from('lessons').select('*', { count: 'exact', head: true })
+      ]);
+      out.students = students || 0; out.courses = courses || 0; out.lessons = lessons || 0;
+      const { data: views } = await c.from('course_views').select('course_slug').limit(5000);
+      if (views && views.length) {
+        out.views = views.length;
+        const tally = {};
+        views.forEach(v => { tally[v.course_slug] = (tally[v.course_slug] || 0) + 1; });
+        const top = Object.keys(tally).map(k => ({ slug: k, n: tally[k] })).sort((a, b) => b.n - a.n).slice(0, 5);
+        const { data: cs } = await c.from('courses').select('slug, title').in('slug', top.map(t => t.slug));
+        const titles = {}; (cs || []).forEach(x => { titles[x.slug] = x.title; });
+        out.top = top.map(t => ({ slug: t.slug, title: titles[t.slug] || t.slug, n: t.n }));
+      }
+      return out;
     },
     /* ---------- صفحة المعلم العامة ---------- */
     async teacherPublic(id) {
@@ -1128,6 +1233,12 @@ window.KANZ = (function () {
     lessonFiles: (s, p) => api.lessonFiles(s, p),
     uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
     deleteLessonFile: (r) => api.deleteLessonFile(r),
+    coupons: () => api.coupons(),
+    saveCoupon: (r, isNew) => api.saveCoupon(r, isNew),
+    deleteCoupon: (code) => api.deleteCoupon(code),
+    redeemCoupon: (code) => api.redeemCoupon(code),
+    recordView: (slug) => api.recordView(slug),
+    stats: () => api.stats(),
     teacherPublic: (id) => api.teacherPublic(id),
     saveTeacherProfile: (f) => api.saveTeacherProfile(f),
     uploadAvatar: (f) => api.uploadAvatar(f),

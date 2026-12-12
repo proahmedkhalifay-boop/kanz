@@ -7,6 +7,8 @@
     quiz: '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 3.5h6"/><path d="M9 11h6M9 15h4"/>',
     user: '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.2-3.4 4-5 7.5-5s6.3 1.6 7.5 5"/>',
     bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2.5H4.5L6 16Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    chart: '<path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-6"/><path d="M3 19h18"/>',
+    tag: '<path d="M20.5 13.5 13 21a2 2 0 0 1-2.8 0L3 13.8V4h9.8l7.7 7.7a1.4 1.4 0 0 1 0 1.8Z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
     search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H1a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 2.6 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 7 2.6h.1A1.7 1.7 0 0 0 8.3 1V1a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15 2.6c.5.2 1.1.1 1.5-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.2 1.5V7c.2.5.6 1 1.2 1.2H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1.2Z"/>',
     chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z"/>',
@@ -214,7 +216,9 @@
         adminTile('#/admin/categories', 'grid', 'التصنيفات'),
         adminTile('#/admin/lessons', 'play', 'الدروس'),
         adminTile('#/admin/quizzes', 'quiz', 'الاختبارات'),
-        adminTile('#/admin/reviews', 'star', 'التعليقات')
+        adminTile('#/admin/reviews', 'star', 'التعليقات'),
+        adminTile('#/admin/coupons', 'tag', 'الكوبونات'),
+        adminTile('#/admin/stats', 'chart', 'الإحصائيات')
       ]) +
       adminGroup('المستخدمون', [
         adminTile('#/admin/students', 'users', 'الطلبة'),
@@ -272,6 +276,39 @@
       '<button class="btn" onclick="KANZUI.saveTeacherProfile()">حفظ النبذة</button>' +
       '<button class="btn ghost2" style="flex:0 0 auto;padding-inline:14px" onclick="location.hash=\'#/t/' + state.user.id + '\'">شوف صفحتي</button>' +
       '</div><div class="note">الصفحة دي ليها لينك تبعته لأي حد: ' + esc(link) + '</div></div>';
+  }
+
+  async function viewAdminCoupons() {
+    let list = [];
+    try { list = await KANZ.coupons(); } catch (e) { list = []; }
+    const rows = list.map(c => '<div class="lrow"><span class="num">' + c.percent + '%</span>' +
+      '<span class="txt"><b>' + esc(c.code) + '</b><span>' + (c.uses || 0) + ' استخدام' + (c.max_uses ? ' من ' + c.max_uses : '') + (c.active ? '' : ' · موقوف') + '</span></span>' +
+      '<button class="icon-btn del" title="حذف" onclick="KANZUI.delCoupon(\'' + esc(c.code) + '\')">' + ic('trash') + '</button></div>').join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">كوبونات الخصم</div><div class="brand-sub">' + list.length + ' كوبون</div></div></div>') +
+      '<div class="asec"><h3>كوبون جديد</h3>' +
+      '<div class="field"><label>الكود</label><input id="c-code" placeholder="مثال: KANZ20"></div>' +
+      '<div class="field"><label>نسبة الخصم %</label><input id="c-percent" type="number" inputmode="numeric" placeholder="20"></div>' +
+      '<div class="field"><label>أقصى عدد استخدامات (اختياري)</label><input id="c-max" type="number" inputmode="numeric" placeholder="100"></div>' +
+      '<button class="btn" onclick="KANZUI.saveCoupon()">حفظ الكوبون</button>' +
+      '<div class="note">الكوبونات بتشتغل على الكورسات المدفوعة. كل الكورسات دلوقتي مجانية، فأول ما تحدد سعر لكورس الكوبون هيبان في صفحته.</div></div>' +
+      '<div class="sec"><h2>الكوبونات</h2><span class="link">' + list.length + '</span></div>' +
+      (list.length ? rows : '<div class="empty-sm">مفيش كوبونات لسه.</div>') + '</div>';
+  }
+
+  async function viewAdminStats() {
+    let s = { students: 0, courses: 0, lessons: 0, views: 0, top: [] };
+    try { s = await KANZ.stats(); } catch (e) { }
+    const topRows = (s.top || []).map(t => '<div class="lrow"><span class="num">' + t.n + '</span>' +
+      '<span class="txt"><b>' + esc(t.title) + '</b><span>' + esc(t.slug) + '</span></span></div>').join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الإحصائيات</div><div class="brand-sub">نظرة سريعة على المنصة</div></div></div>') +
+      '<div class="astats" style="margin:6px 0 14px"><div><b>' + num(s.students) + '</b><span>طالب</span></div>' +
+      '<div><b>' + num(s.courses) + '</b><span>كورس</span></div>' +
+      '<div><b>' + num(s.lessons) + '</b><span>درس</span></div>' +
+      '<div><b>' + num(s.views) + '</b><span>مشاهدة</span></div></div>' +
+      '<div class="sec"><h2>أكتر كورس بيتشاف</h2><span class="link">' + (s.top || []).length + '</span></div>' +
+      (topRows || '<div class="empty-sm">مفيش مشاهدات متسجلة لسه. العداد بيبدأ يشتغل مع أول زيارة لكل كورس.</div>') + '</div>';
   }
 
   async function viewNotifs() {
@@ -584,7 +621,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v61</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v62</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -671,6 +708,7 @@
   });
 
   async function viewCourse(slug, preview) {
+    if (!preview) { try { KANZ.recordView(slug); } catch (e) { } }
     let c;
     if (preview) {
       const raw = await KANZ.adminCourse(slug);
@@ -1268,6 +1306,8 @@
           else if (sub === 'lessons') html = await viewAdminLessons();
           else if (sub === 'quizzes') html = await viewAdminQuizzes();
           else if (sub === 'reviews') html = await viewAdminReviews();
+          else if (sub === 'coupons') html = await viewAdminCoupons();
+          else if (sub === 'stats') html = await viewAdminStats();
           else if (sub === 'instructors') html = await viewAdminTeachers();
           else if (sub === 'refresh') html = await viewAdminRefresh();
           else if (sub === 'course' && parts[3] === 'quiz') html = await viewQuizAdmin(decodeURIComponent(parts[2] || ''), 'admin');
@@ -1562,6 +1602,25 @@
     },
     async moveQ(id, dir) {
       try { await KANZ.moveQuizQuestion(id, dir); render(); } catch (e) { toast(e.message); }
+    },
+    async saveCoupon() {
+      const g = (id) => ((document.querySelector('#' + id) || {}).value || '').trim();
+      try {
+        await KANZ.saveCoupon({ code: g('c-code'), percent: parseInt(g('c-percent'), 10) || 0, max_uses: parseInt(g('c-max'), 10) || null }, true);
+        toast('الكوبون اتحفظ'); render();
+      } catch (e) { toast(e.message || 'مقدرناش نحفظ الكوبون'); }
+    },
+    async delCoupon(code) {
+      if (!confirm('تحذف الكوبون ' + code + '؟')) return;
+      try { await KANZ.deleteCoupon(code); toast('اتحذف'); render(); } catch (e) { toast(e.message || 'مقدرناش نحذف'); }
+    },
+    async applyCoupon(slug) {
+      const code = ((document.querySelector('#coupon-in') || {}).value || '').trim();
+      if (!code) return toast('اكتب كود الكوبون');
+      try {
+        const r = await KANZ.redeemCoupon(code);
+        toast('الكوبون ساري: خصم ' + r.percent + '%');
+      } catch (e) { toast(e.message || 'الكوبون مش صالح'); }
     },
     shareTeacher(url) {
       try { if (navigator.share) { navigator.share({ title: 'صفحة معلم على كنوز', url: url }); return; } } catch (e) { }
