@@ -57,7 +57,7 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
   };
 
-  const state = { user: null, cats: [], covers: {}, ratings: {}, mode: 'demo', owner: false, role: 'student', signupRole: 'student' };
+  const state = { user: null, cats: [], covers: {}, ratings: {}, notifs: [], mode: 'demo', owner: false, role: 'student', signupRole: 'student' };
 
   /* ---------------- helpers ---------------- */
   const teacherTab = (active) => {
@@ -172,6 +172,14 @@
     return '<span class="pill rate-pill">★ ' + r.avg + ' <span style="opacity:.75">(' + r.count + ')</span></span>';
   };
 
+  /* جرس الإشعارات — الرقم بيظهر لو فيه حاجات مش مقروءة */
+  const unreadCount = () => (state.notifs || []).filter(n => !n.read).length;
+  const bellBtn = () => {
+    const n = unreadCount();
+    return '<button class="icon-btn bell" onclick="location.hash=\'#/notifs\'" title="الإشعارات" style="position:relative">' + ic('bell') +
+      (n ? '<span class="bell-dot">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>';
+  };
+
   const adminTile = (href, icon, label) =>
     '<a class="at" href="' + href + '"><span class="ai">' + ic(icon) + '</span><b>' + label + '</b></a>';
 
@@ -217,6 +225,21 @@
       ]) +
       '<div class="today"><div><b>' + num(s.today.students) + '</b><span>تسجيل جديد</span></div><div><b>' + num(s.today.done) + '</b><span>درس اتكمّل</span></div><div><b>' + num(s.today.enrolls) + '</b><span>اشتراك</span></div></div>' +
       '</div></div>' + tabbar('#/admin');
+  }
+
+  async function viewNotifs() {
+    if (!state.user) return '<div class="screen fade-in">' + topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/home\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الإشعارات</div></div></div>') +
+      '<div class="empty">سجّل دخول عشان تشوف إشعاراتك.</div></div>';
+    let list = [];
+    try { list = await KANZ.notifications(); } catch (e) { list = []; }
+    const rows = list.map(n => '<a class="notif' + (n.read ? '' : ' unread') + '" href="' + esc(n.link || '#/home') + '">' +
+      '<span class="ndot"></span><span class="txt"><b>' + esc(n.title) + '</b>' +
+      (n.body ? '<span>' + esc(n.body) + '</span>' : '') + '</span></a>').join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/home\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">الإشعارات</div><div class="brand-sub">' + (unreadCount() || 'مفيش جديد') + '</div></div></div>',
+        list.length ? '<button class="icon-btn" title="علّم الكل مقروء" onclick="KANZUI.markAllRead()">' + ic('check') + '</button>' : '') +
+      (list.length ? rows : '<div class="empty">' + ic('bell') + '<p>مفيش إشعارات لسه. لما يبقى فيه درس جديد في كورس مشترك أو رد على كورسك، هتلاقيه هنا.</p></div>') +
+      '</div>';
   }
 
   async function viewAdminReviews() {
@@ -514,7 +537,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v57</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v58</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -534,7 +557,7 @@
     const cs = await KANZ.allCourses();
     const picks = ['python-from-zero', 'english-basics', 'graphic-design-start'].map(s => cs.find(c => c.slug === s)).filter(Boolean);
     return '<div class="screen fade-in">' +
-      topbar(brandBlock()) +
+      topbar(brandBlock(), state.user ? bellBtn() : '') +
       '<div class="greet"><h1>أهلاً ' + esc(first(state.user ? state.user.name : 'بيك')) + '</h1><p>' + (state.user ? 'كمّل من حيث ما وقفت' : 'اختار كورس وابدأ دلوقتي — كله مجاني') + '</p></div>' +
       '<div class="search"><button class="go" onclick="KANZUI.searchNow()">' + ic('sliders') + '</button>' +
         '<input id="q" placeholder="دور على كورس أو مجال" onkeydown="if(event.key===\'Enter\')KANZUI.searchNow()">' +
@@ -1151,6 +1174,7 @@
       else if (page === 'forgot') html = viewForgot();
       else if (page === 'reset' || /(^|&)type=recovery/.test(hash)) html = viewReset();
       else if (page === 'account') html = await viewAccount();
+      else if (page === 'notifs') html = await viewNotifs();
       else if (page === 'welcome') html = await viewWelcome();
       else if (page === 'admin') {
         if (!(await adminOk())) { html = ''; }
@@ -1465,6 +1489,14 @@
     async moveQ(id, dir) {
       try { await KANZ.moveQuizQuestion(id, dir); render(); } catch (e) { toast(e.message); }
     },
+    async markAllRead() {
+      try {
+        await KANZ.markNotifsRead(null);
+        state.notifs = (state.notifs || []).map(n => ({ ...n, read: true }));
+        toast('اتعلّموا مقروءين');
+        render();
+      } catch (e) { toast(e.message || 'مقدرناش'); }
+    },
     pickStar(n) {
       const h = document.querySelector('#rev-stars'); if (h) h.value = n;
       document.querySelectorAll('#rev-pick button').forEach((b, i) => b.classList.toggle('on', i < n));
@@ -1671,6 +1703,7 @@
       state.cats = await KANZ.categories();
       try { state.covers = await KANZ.covers(); } catch (e) { state.covers = {}; }
       try { state.ratings = await KANZ.ratings(); } catch (e) { state.ratings = {}; }
+      if (state.user) { try { state.notifs = await KANZ.notifications(); } catch (e) { state.notifs = []; } }
       try { state.owner = state.user ? !!(await KANZ.isOwner()) : false; } catch (e) { state.owner = false; }
       try { const pf = state.user ? await KANZ.profile() : null; state.role = (pf && pf.role) || 'student'; } catch (e) { state.role = 'student'; }
       if (state.user) {

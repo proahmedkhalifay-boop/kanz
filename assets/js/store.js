@@ -120,6 +120,17 @@ window.KANZ = (function () {
     /* ---------- ملفات الدروس (وضع التجربة) ---------- */
     async lessonFiles() { return []; },
     /* ---------- غلاف الكورس (وضع التجربة: الصورة بتتحفظ في المتصفح) ---------- */
+    /* ---------- الإشعارات (وضع التجربة: المتصفح) ---------- */
+    async notifications() {
+      try { return JSON.parse(localStorage.getItem('kanz:notifs') || '[]'); } catch (e) { return []; }
+    },
+    async markNotifsRead(ids) {
+      const list = await demo.notifications();
+      const set = ids && ids.length ? ids : null;
+      list.forEach(n => { if (!set || set.indexOf(n.id) > -1) n.read = true; });
+      localStorage.setItem('kanz:notifs', JSON.stringify(list));
+      return true;
+    },
     /* ---------- تقييمات الكورسات (وضع التجربة: المتصفح) ---------- */
     async ratings() {
       const out = {}; try {
@@ -492,6 +503,23 @@ window.KANZ = (function () {
       const { data, error } = await c.from('lesson_files').select('*').eq('course_slug', slug).eq('lesson_position', pos).order('created_at', { ascending: true });
       netFail(error);
       return data || [];
+    },
+    /* ---------- الإشعارات ---------- */
+    async notifications() {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return [];
+      const { data, error } = await c.from('notifications')
+        .select('id, kind, title, body, link, read, created_at')
+        .eq('user_id', u.id).order('created_at', { ascending: false }).limit(50);
+      if (error) return [];
+      return data || [];
+    },
+    async markNotifsRead(ids) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return false;
+      let q = c.from('notifications').update({ read: true }).eq('user_id', u.id);
+      if (ids && ids.length) q = q.in('id', ids); else q = q.eq('read', false);
+      const { error } = await q;
+      if (error) fail(arError(error.message, error.code));
+      return true;
     },
     /* ---------- تقييمات الكورسات ---------- */
     async ratings() {
@@ -1026,6 +1054,8 @@ window.KANZ = (function () {
     lessonFiles: (s, p) => api.lessonFiles(s, p),
     uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
     deleteLessonFile: (r) => api.deleteLessonFile(r),
+    notifications: () => api.notifications(),
+    markNotifsRead: (ids) => api.markNotifsRead(ids),
     ratings: () => api.ratings(),
     reviews: (s) => api.reviews(s),
     myReview: (s) => api.myReview(s),

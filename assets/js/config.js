@@ -6,7 +6,7 @@ window.KANZ_CONFIG = {
   SUPABASE_URL: 'https://lkzorexopberfvravdjv.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_sC7bQfcOKapedX7hoLDFnQ_hMe5kSSY',
   SUPPORT_CONTACT: 'واتساب الدعم',
-  APP_VERSION: '2.5.0 — v57',
+  APP_VERSION: '2.5.1 — v58',
   /* كل الكورسات مجانية على الواجهة. السعر بيفضل محفوظ في القاعدة للاستخدام بعدين. */
   ALL_COURSES_FREE: true
 };

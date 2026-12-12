@@ -581,3 +581,13 @@ body{background:var(--bg);color:var(--ink)}
 .rev-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .rev-top b{font-size:13px;color:var(--navy)}
 .rev p{margin:6px 0 0;font-size:13px;color:#4A5468;line-height:1.6}
+
+/* ---------- الإشعارات ---------- */
+.bell-dot{position:absolute;top:-4px;inset-inline-end:-4px;min-width:17px;height:17px;border-radius:9px;background:#C8402F;color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;padding:0 4px;line-height:1}
+.notif{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:inherit}
+.notif .ndot{width:8px;height:8px;border-radius:50%;background:#D6AC55;margin-top:6px;flex:0 0 auto;opacity:.25}
+.notif.unread{border-color:#E7C57F;background:#FFFDF7}
+.notif.unread .ndot{opacity:1;background:#C8402F}
+.notif .txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.notif .txt b{font-size:13px;color:var(--navy)}
+.notif .txt span{font-size:12px;color:#6E7688;line-height:1.55}
