@@ -120,6 +120,51 @@ window.KANZ = (function () {
     /* ---------- ملفات الدروس (وضع التجربة) ---------- */
     async lessonFiles() { return []; },
     /* ---------- غلاف الكورس (وضع التجربة: الصورة بتتحفظ في المتصفح) ---------- */
+    /* ---------- تقييمات الكورسات (وضع التجربة: المتصفح) ---------- */
+    async ratings() {
+      const out = {}; try {
+        const all = JSON.parse(localStorage.getItem('kanz:reviews') || '{}');
+        Object.keys(all).forEach(k => {
+          const list = (all[k] || []).filter(r => !r.hidden);
+          if (list.length) out[k] = { avg: Math.round(list.reduce((a, r) => a + r.stars, 0) / list.length * 10) / 10, count: list.length };
+        });
+      } catch (e) { }
+      return out;
+    },
+    async reviews(slug) {
+      try {
+        const all = JSON.parse(localStorage.getItem('kanz:reviews') || '{}');
+        const u = demo.user();
+        return (all[slug] || []).filter(r => !r.hidden).map(r => ({ id: r.id, name: r.name || 'طالب', stars: r.stars, body: r.body, created_at: r.created_at, mine: !!(u && r.user_id === u.id) }));
+      } catch (e) { return []; }
+    },
+    async myReview(slug) {
+      const u = demo.user(); if (!u) return null;
+      try { const all = JSON.parse(localStorage.getItem('kanz:reviews') || '{}'); return (all[slug] || []).find(r => r.user_id === u.id) || null; } catch (e) { return null; }
+    },
+    async saveReview(slug, stars, body) {
+      const u = demo.user(); if (!u) fail('سجّل دخول الأول.');
+      const n = Math.max(1, Math.min(5, parseInt(stars, 10) || 0));
+      if (!n) fail('اختار عدد النجوم الأول.');
+      const all = JSON.parse(localStorage.getItem('kanz:reviews') || '{}');
+      const list = all[slug] || [];
+      const i = list.findIndex(r => r.user_id === u.id);
+      const row = { id: 'rv' + Date.now(), user_id: u.id, name: u.name || 'طالب', stars: n, body: (body || '').trim(), created_at: new Date().toISOString(), hidden: false };
+      if (i > -1) list[i] = { ...list[i], stars: n, body: row.body }; else list.push(row);
+      all[slug] = list; localStorage.setItem('kanz:reviews', JSON.stringify(all));
+      return true;
+    },
+    async hideReview(id, hidden) {
+      const all = JSON.parse(localStorage.getItem('kanz:reviews') || '{}');
+      Object.keys(all).forEach(k => { const r = (all[k] || []).find(x => x.id === id); if (r) r.hidden = !!hidden; });
+      localStorage.setItem('kanz:reviews', JSON.stringify(all));
+      return true;
+    },
+    async allReviews() {
+      const all = JSON.parse(localStorage.getItem('kanz:reviews') || '{}'); const out = [];
+      Object.keys(all).forEach(k => (all[k] || []).forEach(r => out.push({ ...r, course_slug: k })));
+      return out.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    },
     async covers() {
       const out = {}; try { const m = JSON.parse(localStorage.getItem('kanz:covers-demo') || '{}'); Object.keys(m).forEach(k => { out[k] = m[k]; }); } catch (e) { }
       return out;
@@ -446,6 +491,56 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       const { data, error } = await c.from('lesson_files').select('*').eq('course_slug', slug).eq('lesson_position', pos).order('created_at', { ascending: true });
       netFail(error);
+      return data || [];
+    },
+    /* ---------- تقييمات الكورسات ---------- */
+    async ratings() {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('course_ratings');
+      if (error || !data) return {};
+      const out = {};
+      data.forEach(r => { out[r.course_slug] = { avg: Number(r.avg) || 0, count: Number(r.cnt) || 0 }; });
+      return out;
+    },
+    async reviews(slug) {
+      const c = await loadSupabase();
+      const { data, error } = await c.rpc('course_reviews_public', { p_slug: slug });
+      if (error) return [];
+      return data || [];
+    },
+    async myReview(slug) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) return null;
+      const { data, error } = await c.rpc('my_review', { p_slug: slug });
+      if (error) return null;
+      return data || null;
+    },
+    async saveReview(slug, stars, body) {
+      const c = await loadSupabase(); const u = await live.user(); if (!u) fail('سجّل دخول الأول.');
+      const n = Math.max(1, Math.min(5, parseInt(stars, 10) || 0));
+      if (!n) fail('اختار عدد النجوم الأول.');
+      const { error } = await c.from('course_reviews').upsert(
+        { course_slug: slug, user_id: u.id, stars: n, body: (String(body || '').trim() || null) },
+        { onConflict: 'course_slug,user_id' });
+      if (error) {
+        const m = String(error.message || '');
+        if (/row-level security/i.test(m)) fail('التقييم للطلبة المسجلين في الكورس بس.');
+        if (/could not find the table|schema cache|does not exist/i.test(m)) fail('التقييمات لسه بتتفعّل. جرّب تاني بعد شوية.');
+        fail(arError(m, error.code));
+      }
+      return true;
+    },
+    async hideReview(id, hidden) {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('course_reviews').update({ hidden: !!hidden }).eq('id', id).select('id');
+      if (error) fail(arError(error.message, error.code));
+      if (!data || !data.length) fail('مش مسموح بالخطوة دي.');
+      return true;
+    },
+    async allReviews() {
+      const c = await loadSupabase();
+      const { data, error } = await c.from('course_reviews')
+        .select('id, course_slug, stars, body, hidden, created_at').order('created_at', { ascending: false }).limit(200);
+      if (error) return [];
       return data || [];
     },
     /* ---------- غلاف الكورس ----------
@@ -931,6 +1026,12 @@ window.KANZ = (function () {
     lessonFiles: (s, p) => api.lessonFiles(s, p),
     uploadLessonFile: (s, p, f) => api.uploadLessonFile(s, p, f),
     deleteLessonFile: (r) => api.deleteLessonFile(r),
+    ratings: () => api.ratings(),
+    reviews: (s) => api.reviews(s),
+    myReview: (s) => api.myReview(s),
+    saveReview: (s, st, b) => api.saveReview(s, st, b),
+    hideReview: (id, h) => api.hideReview(id, h),
+    allReviews: () => api.allReviews(),
     covers: () => api.covers(),
     uploadCover: (s, f) => api.uploadCover(s, f),
     deleteCover: (s) => api.deleteCover(s),

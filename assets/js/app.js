@@ -57,7 +57,7 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
   };
 
-  const state = { user: null, cats: [], covers: {}, mode: 'demo', owner: false, role: 'student', signupRole: 'student' };
+  const state = { user: null, cats: [], covers: {}, ratings: {}, mode: 'demo', owner: false, role: 'student', signupRole: 'student' };
 
   /* ---------------- helpers ---------------- */
   const teacherTab = (active) => {
@@ -129,6 +129,30 @@
     if (img) return '<div class="cover has-img"><img src="' + esc(img) + '" alt="" loading="lazy"></div>';
     return '<div class="cover" style="background:linear-gradient(135deg,' + c.color + ',#D6AC55)">' + ic(c.icon) + '</div>';
   };
+  async function reviewsSection(slug, enrolled) {
+    let list = [], mine = null;
+    try { list = await KANZ.reviews(slug); } catch (e) { list = []; }
+    if (state.user) { try { mine = await KANZ.myReview(slug); } catch (e) { mine = null; } }
+    const r = rateInfo(slug);
+    const stars = (n, cls) => Array.from({ length: 5 }, (_, i) => '<span class="' + (cls || '') + (i < n ? ' on' : '') + '">' + ic('star') + '</span>').join('');
+    const canRate = !!enrolled && !!state.user;
+    return '<div class="sec"><h2>تقييمات الطلبة</h2><span class="link">' + (r.count || 0) + '</span></div>' +
+      '<div class="revs">' +
+      (r.count
+        ? '<div class="rev-avg"><b>' + r.avg + '</b><div class="rev-stars">' + stars(Math.round(r.avg)) + '</div><span>' + r.count + ' تقييم</span></div>'
+        : '<div class="empty-sm">لسه مفيش تقييمات على الكورس ده.</div>') +
+      (canRate
+        ? '<div class="rev-form"><div class="rev-pick" id="rev-pick">' + [1, 2, 3, 4, 5].map(n =>
+            '<button type="button" class="' + (mine && mine.stars >= n ? 'on' : '') + '" onclick="KANZUI.pickStar(' + n + ')">' + ic('star') + '</button>').join('') + '</div>' +
+          '<input type="hidden" id="rev-stars" value="' + (mine ? mine.stars : 0) + '">' +
+          '<textarea id="rev-body" class="note-box" placeholder="اكتب رأيك في الكورس...">' + esc(mine && mine.body ? mine.body : '') + '</textarea>' +
+          '<button class="btn" onclick="KANZUI.saveReview(\'' + slug + '\')">' + (mine ? 'حدّث تقييمك' : 'ابعت التقييم') + '</button></div>'
+        : (state.user ? '' : '<div class="note" style="margin:10px 0">سجّل دخول واشترك في الكورس عشان تقيّمه.</div>')) +
+      (list.length ? list.map(x => '<div class="rev"><div class="rev-top"><b>' + esc(x.name) + '</b><div class="rev-stars sm">' + stars(x.stars) + '</div></div>' +
+        (x.body ? '<p>' + esc(x.body) + '</p>' : '') + '</div>').join('') : '') +
+      '</div>';
+  }
+
   const coverBlock = (c, isNew) => {
     if (isNew) return '<div class="note" style="margin-bottom:14px">تحب تحط صورة للكورس؟ احفظ الكورس الأول، وبعدها من تعديل الكورس هتقدر ترفع صورة وتغيّرها.</div>';
     const url = (state.covers || {})[c.slug] || '';
@@ -139,6 +163,13 @@
       '<button class="btn line" onclick="document.getElementById(\'f-cover\').click()">' + ic('plus') + ' ' + (url ? 'تغيير الصورة' : 'ارفع صورة') + '</button>' +
       (url ? '<button class="btn ghost2" style="flex:0 0 auto;white-space:nowrap;padding-left:14px;padding-right:14px" onclick="KANZUI.removeCover(\'' + esc(c.slug) + '\')">' + ic('trash') + ' شيل الصورة</button>' : '') +
       '</div><div class="note">صورة JPG أو PNG أو WEBP، أقصى حجم ٨ ميجا. لو مفيش صورة، الكورس بياخد رسمة المجال.</div></div>';
+  }
+  /* تقييم حقيقي من تعليقات الطلبة — لو مفيش تعليقات بنقول "جديد" بدل رقم مزيف */
+  const rateInfo = (slug) => (state.ratings || {})[slug] || { avg: 0, count: 0 };
+  const rateChip = (slug) => {
+    const r = rateInfo(slug);
+    if (!r.count) return '<span class="pill grey">جديد</span>';
+    return '<span class="pill rate-pill">★ ' + r.avg + ' <span style="opacity:.75">(' + r.count + ')</span></span>';
   };
 
   const adminTile = (href, icon, label) =>
@@ -174,7 +205,8 @@
         adminTile('#/admin/pending', 'shield', 'الموافقات'),
         adminTile('#/admin/categories', 'grid', 'التصنيفات'),
         adminTile('#/admin/lessons', 'play', 'الدروس'),
-        adminTile('#/admin/quizzes', 'quiz', 'الاختبارات')
+        adminTile('#/admin/quizzes', 'quiz', 'الاختبارات'),
+        adminTile('#/admin/reviews', 'star', 'التعليقات')
       ]) +
       adminGroup('المستخدمون', [
         adminTile('#/admin/students', 'users', 'الطلبة'),
@@ -185,6 +217,18 @@
       ]) +
       '<div class="today"><div><b>' + num(s.today.students) + '</b><span>تسجيل جديد</span></div><div><b>' + num(s.today.done) + '</b><span>درس اتكمّل</span></div><div><b>' + num(s.today.enrolls) + '</b><span>اشتراك</span></div></div>' +
       '</div></div>' + tabbar('#/admin');
+  }
+
+  async function viewAdminReviews() {
+    let list = [];
+    try { list = await KANZ.allReviews(); } catch (e) { list = []; }
+    const rows = list.map(r => '<div class="lrow"><span class="num">' + (r.stars || 0) + '★</span>' +
+      '<span class="txt"><b>' + esc(r.course_slug) + '</b><span>' + esc((r.body || '').slice(0, 60)) + '</span></span>' +
+      '<button class="icon-btn ' + (r.hidden ? '' : 'del') + '" title="' + (r.hidden ? 'رجّعه ظاهر' : 'اخفيه') + '" onclick="KANZUI.hideReview(\'' + esc(r.id) + '\',' + (r.hidden ? 'false' : 'true') + ')">' + ic(r.hidden ? 'eye' : 'trash') + '</button></div>').join('');
+    return '<div class="screen fade-in">' +
+      topbar('<div class="brand"><button class="icon-btn" onclick="location.hash=\'#/admin\'">' + ic('back') + '</button><div class="brand-txt"><div class="brand-name">التعليقات</div><div class="brand-sub">' + list.length + ' تعليق</div></div></div>') +
+      '<div class="sec"><h2>آخر التعليقات</h2><span class="link">' + list.length + '</span></div>' +
+      (list.length ? rows : '<div class="empty">مفيش تعليقات لسه.</div>') + '</div>';
   }
 
   async function viewAdminCourses() {
@@ -470,7 +514,7 @@
 
   function viewAdminVersion() {
     const v = (window.KANZ_CONFIG && window.KANZ_CONFIG.APP_VERSION) || '1.0.0';
-    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v56</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
+    return '<div class="note" style="margin-top:14px">نسخة الموقع: <b>' + esc(v) + '</b> — تحديث الملفات: <b>v57</b>. لو الأرقام دي قديمة عندك، اقفل التطبيق وافتحه تاني.</div>';
   }
 
   function viewAdminSettings() {
@@ -528,7 +572,7 @@
       (state.covers && state.covers[c.slug] ? '<div class="cover has-img"><img src="' + esc(state.covers[c.slug]) + '" alt="" loading="lazy"></div>' : '<div class="cover">' + ic(cat.icon) + '</div>') +
       '<div class="body"><h3>' + esc(c.title) + '</h3>' +
       '<div class="meta">' + esc(c.instructor.name) + ' · ' + c.lessons.length + ' درس · ' + c.hours + ' ساعات</div>' +
-      '<div class="foot"><span class="pill rate-pill">★ ' + c.rating + '</span>' +
+      '<div class="foot">' + rateChip(c.slug) +
       '<span class="pill ' + (c.price ? 'paid' : 'free') + '">' + money(c.price) + '</span></div></div></a>';
   };
 
@@ -580,7 +624,7 @@
       '<div class="hero-play"><a class="big" href="' + go(p.nextIdx) + '">' + ic('play') + '</a></div>' +
       '<div class="hero-chips"><span class="chip">' + c.lessons.length + ' درس</span><span class="chip">' + c.hours + ' ساعات</span><span class="chip">شهادة إتمام</span></div></div>' +
       '<div class="sheet"><div class="top"><span class="pill purple">' + esc(cat.name) + ' · ' + esc(c.level) + '</span>' +
-      (c.rating > 0 ? '<span class="rate">' + c.rating + ' ' + ic('star') + '</span>' : '') + '</div>' +
+      (rateInfo(c.slug).count ? '<span class="rate">' + rateInfo(c.slug).avg + ' ' + ic('star') + ' <span style="font-size:11px;opacity:.7">(' + rateInfo(c.slug).count + ')</span></span>' : '') + '</div>' +
       '<h1>' + esc(c.title) + '</h1>' +
       '<div class="instructor"><div class="avatar sm" style="background:linear-gradient(135deg,' + c.instructor.color + ',#247C75)">' + esc(c.instructor.initial) + '<i class="dot"></i></div>' +
       '<div class="who"><b>' + esc(c.instructor.name) + '</b><span>' + esc(c.instructor.bio) + '</span></div>' +
@@ -596,7 +640,7 @@
         return '<a class="lesson-item ' + (isCur ? 'cur' : '') + (lk ? ' locked' : '') + '" href="' + (lk ? 'javascript:KANZUI.toast(\'الدرس ده بعد الاشتراك في الكورس\')' : go(i)) + '">' +
           '<span class="num">الدرس ' + (i + 1) + '</span>' +
           '<div class="txt"><b>' + esc(l.t) + '</b><span>' + (lk ? 'بعد الاشتراك' : l.m + ' دقيقة') + '</span></div>' + st + '</a>';
-      }).join('') + '</div></div></div>' +
+      }).join('') + '</div>' + (preview ? '' : await reviewsSection(slug, enrolled)) + '</div></div>' +
       '<div class="sticky-cta">' + (preview
         ? '<button class="btn navy" onclick="location.hash=\'#/admin/pending\'">رجوع للمراجعة</button>'
         : '<button class="btn" onclick="KANZUI.courseCta(\'' + slug + '\',' + p.nextIdx + ')">' +
@@ -1126,6 +1170,7 @@
           else if (sub === 'settings') html = viewAdminSettings();
           else if (sub === 'lessons') html = await viewAdminLessons();
           else if (sub === 'quizzes') html = await viewAdminQuizzes();
+          else if (sub === 'reviews') html = await viewAdminReviews();
           else if (sub === 'instructors') html = await viewAdminTeachers();
           else if (sub === 'refresh') html = await viewAdminRefresh();
           else if (sub === 'course' && parts[3] === 'quiz') html = await viewQuizAdmin(decodeURIComponent(parts[2] || ''), 'admin');
@@ -1420,6 +1465,25 @@
     async moveQ(id, dir) {
       try { await KANZ.moveQuizQuestion(id, dir); render(); } catch (e) { toast(e.message); }
     },
+    pickStar(n) {
+      const h = document.querySelector('#rev-stars'); if (h) h.value = n;
+      document.querySelectorAll('#rev-pick button').forEach((b, i) => b.classList.toggle('on', i < n));
+    },
+    async saveReview(slug) {
+      const st = parseInt(((document.querySelector('#rev-stars') || {}).value) || '0', 10);
+      const body = (document.querySelector('#rev-body') || {}).value || '';
+      if (!st) return toast('اختار النجوم الأول');
+      try {
+        await KANZ.saveReview(slug, st, body);
+        state.ratings = await KANZ.ratings();
+        toast('شكرًا! تقييمك اتسجل');
+        render();
+      } catch (e) { toast(e.message || 'مقدرناش نحفظ التقييم'); }
+    },
+    async hideReview(id, hidden) {
+      try { await KANZ.hideReview(id, hidden); toast(hidden ? 'التعليق اتخبى' : 'التعليق رجع ظاهر'); render(); }
+      catch (e) { toast(e.message || 'مش مسموح'); }
+    },
     async pickCover(slug, input) {
       const f = input && input.files && input.files[0];
       if (!f) return;
@@ -1606,6 +1670,7 @@
       state.user = await KANZ.user();
       state.cats = await KANZ.categories();
       try { state.covers = await KANZ.covers(); } catch (e) { state.covers = {}; }
+      try { state.ratings = await KANZ.ratings(); } catch (e) { state.ratings = {}; }
       try { state.owner = state.user ? !!(await KANZ.isOwner()) : false; } catch (e) { state.owner = false; }
       try { const pf = state.user ? await KANZ.profile() : null; state.role = (pf && pf.role) || 'student'; } catch (e) { state.role = 'student'; }
       if (state.user) {
