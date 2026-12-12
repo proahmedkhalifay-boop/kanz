@@ -6,6 +6,7 @@
 -- 4) عدّاد مشاهدات الكورس (للإحصائيات)
 -- 5) كوبونات الخصم
 -- شغّل الملف ده مرة واحدة في Supabase ← SQL Editor. آمن لو اتشغّل أكتر من مرة.
+-- ملاحظة: لو نسخة قديمة وقفت عند الكوبونات، شغّل النسخة دي كلها تاني — مش هتكرر حاجة.
 -- ============================================================
 
 -- 1) التقييمات والتعليقات -------------------------------------
@@ -209,7 +210,6 @@ create table if not exists public.coupons (
 );
 alter table public.coupons enable row level security;
 grant select, insert, update, delete on public.coupons to authenticated;
-grant execute on function public.redeem_coupon(text) to authenticated;
 
 drop policy if exists "owner manage coupons" on public.coupons;
 create policy "owner manage coupons" on public.coupons for all to authenticated
@@ -228,6 +228,12 @@ begin
   update public.coupons set uses = uses + 1 where code = r.code;
   return jsonb_build_object('ok', true, 'percent', r.percent, 'code', r.code);
 end $$;
+
+revoke all on function public.redeem_coupon(text) from public;
+grant execute on function public.redeem_coupon(text) to authenticated;
+
+-- صلاحية العدّاد التلقائي لجدول المشاهدات (من غيرها الإدخال بيرفض)
+grant usage, select on sequence public.course_views_id_seq to anon, authenticated;
 
 -- فحص سريع: كل حاجة اتعملت؟
 select case when
