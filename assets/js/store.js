@@ -504,8 +504,9 @@ window.KANZ = (function () {
     },
     async deleteQuizQuestion(id) {
       const c = await loadSupabase();
-      const { error } = await c.from('quiz_questions').delete().eq('id', id);
+      const { data, error } = await c.from('quiz_questions').delete().eq('id', id).select('id');
       if (error) fail(arError(error.message, error.code));
+      if (!data || !data.length) fail('السؤال ده مش بيتحذف من الحساب ده.');
     },
     async moveLesson(courseSlug, lessonId, dir) {
       const c = await loadSupabase();
@@ -610,8 +611,10 @@ window.KANZ = (function () {
     },
     async deleteCourse(slug) {
       const c = await loadSupabase();
-      const { error } = await c.from('courses').delete().eq('slug', slug);
+      const { data, error } = await c.from('courses').delete().eq('slug', slug).select('slug');
       if (error) fail(arError(error.message, error.code));
+      /* لو محدش اتحذف، السيرفر بيرجع نجاح فاضي — لازم نقولها بصراحة بدل ما الشاشة تعلّم محذوف */
+      if (!data || !data.length) fail('الكورس ده مش بيتحذف من الحساب ده. الحذف من صلاحيات إدارة كنوز.');
     },
     async saveLesson(payload, isNew) {
       const c = await loadSupabase();
@@ -632,8 +635,9 @@ window.KANZ = (function () {
     },
     async deleteLesson(payload) {
       const c = await loadSupabase();
-      const { error } = await c.from('lessons').delete().eq('id', payload.id);
+      const { data, error } = await c.from('lessons').delete().eq('id', payload.id).select('id');
       if (error) fail(arError(error.message, error.code));
+      if (!data || !data.length) fail('الدرس ده مش بيتحذف من الحساب ده.');
     },
     /* الإيميل مش في profiles — بييجي من دالة admin_users (بتقرا من auth.users للمالك بس).
        لو الدالة لسه مش متعملة، الشاشة بتشتغل من غير إيميل بدل ما توقع. */
@@ -721,8 +725,9 @@ window.KANZ = (function () {
       const c = await loadSupabase();
       const { count } = await c.from('courses').select('*', { count: 'exact', head: true }).eq('category_slug', slug);
       if (count) fail('المجال ده فيه ' + count + ' كورس. انقل الكورسات لمجال تاني الأول.');
-      const { error } = await c.from('categories').delete().eq('slug', slug);
+      const { data, error } = await c.from('categories').delete().eq('slug', slug).select('slug');
       if (error) fail(arError(error.message, error.code));
+      if (!data || !data.length) fail('المجال ده مش بيتحذف من الحساب ده.');
       return true;
     },
     /* ---------- المعلمون ---------- */
